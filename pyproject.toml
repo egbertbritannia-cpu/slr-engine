@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "slr-engine"
+version = "0.1.0"
+description = "Local-first systematic literature review workspace"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx",
+    "pydantic>=2",
+    "streamlit",
+    "PyYAML",
+    "PyMuPDF",
+    "pdfplumber",
+    "rapidfuzz",
+    "rispy",
+    "bibtexparser",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
