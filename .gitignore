@@ -1,5 +1,10 @@
 .venv/
 .uv-cache/
+.uv-cache-check/
+.uv-install-cache/
+.wheelhouse/
+.taste-skill/
+dist/
 __pycache__/
 .pytest_cache/
 *.pyc

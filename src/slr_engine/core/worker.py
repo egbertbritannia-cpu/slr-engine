@@ -1,0 +1,157 @@
+"""Execute queued tasks. Job handlers must be idempotent."""
+
+import json
+import os
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from slr_engine.core.jobs import RetryLater, _now
+from slr_engine.core.store import open_store
+
+
+def run_next(db, handlers: dict) -> bool:
+    with db.connection:
+        now = _now()
+        db.connection.execute(
+            "UPDATE jobs SET status='pending', lease_until=NULL WHERE status='running' AND lease_until < ?",
+            (now,),
+        )
+        db.connection.execute("DELETE FROM resource_leases WHERE lease_until < ?", (now,))
+        row = db.connection.execute(
+            "SELECT id,kind,payload,attempts FROM jobs WHERE status='pending' AND (available_at IS NULL OR available_at<=?) ORDER BY rowid LIMIT 1",
+            (_now(),),
+        ).fetchone()
+        if not row:
+            return False
+        job_id, kind, payload, attempts = row
+        lease_end = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
+        needs_model = kind in ("v1_paper", "v2_page", "evidence_page", "critic_evidence", "synthesis_batch", "synthesis_merge")
+        if needs_model:
+            acquired = db.connection.execute(
+                "INSERT OR IGNORE INTO resource_leases (name,owner,lease_until) VALUES ('ollama',?,?)",
+                (job_id, lease_end),
+            ).rowcount
+            if not acquired:
+                return False
+        changed = db.connection.execute(
+            "UPDATE jobs SET status='running',attempts=attempts+1,updated_at=?,lease_until=?,worker_pid=? WHERE id=? AND status='pending'",
+            (_now(), lease_end, os.getpid(), job_id),
+        ).rowcount
+        if not changed:
+            if needs_model:
+                db.connection.execute("DELETE FROM resource_leases WHERE name='ollama' AND owner=?", (job_id,))
+            return False
+    try:
+        if kind not in handlers:
+            raise ValueError(f"Không có handler cho {kind}")
+        result = handlers[kind](db, json.loads(payload))
+        with db.connection:
+            db.connection.execute("UPDATE jobs SET status='done',result=?,error=NULL,updated_at=?,lease_until=NULL,worker_pid=NULL WHERE id=?",
+                                  (json.dumps(result, ensure_ascii=False), _now(), job_id))
+            if needs_model:
+                db.connection.execute("DELETE FROM resource_leases WHERE name='ollama' AND owner=?", (job_id,))
+    except Exception as exc:
+        delay = exc.delay_seconds if isinstance(exc, RetryLater) else min(60, 2 ** (attempts + 1))
+        next_attempt = (datetime.now(timezone.utc) + timedelta(seconds=delay)).isoformat()
+        with db.connection:
+            db.connection.execute("UPDATE jobs SET status=?,error=?,updated_at=?,lease_until=NULL,available_at=?,worker_pid=NULL WHERE id=?",
+                                  ("pending" if attempts < 2 else "failed", str(exc), _now(), next_attempt, job_id))
+            if needs_model:
+                db.connection.execute("DELETE FROM resource_leases WHERE name='ollama' AND owner=?", (job_id,))
+    return True
+
+
+def _process_alive(pid: int) -> bool:
+    if os.name == "nt":
+        import ctypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.argtypes = (ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32)
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        kernel.GetExitCodeProcess.argtypes = (ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32))
+        kernel.GetExitCodeProcess.restype = ctypes.c_int
+        kernel.CloseHandle.argtypes = (ctypes.c_void_p,)
+        handle = kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return ctypes.get_last_error() != 87  # Unknown or inaccessible: retain lease.
+        try:
+            code = ctypes.c_uint32()
+            return not kernel.GetExitCodeProcess(handle, ctypes.byref(code)) or code.value == 259
+        finally:
+            kernel.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def reclaim_dead_workers(db) -> None:
+    rows = db.connection.execute(
+        "SELECT id,worker_pid FROM jobs WHERE status='running' AND worker_pid IS NOT NULL"
+    ).fetchall()
+    with db.connection:
+        for job_id, pid in rows:
+            if not _process_alive(pid):
+                reclaimed = db.connection.execute(
+                    "UPDATE jobs SET status='pending',lease_until=NULL,worker_pid=NULL,updated_at=? WHERE id=? AND status='running' AND worker_pid=?",
+                    (_now(), job_id, pid),
+                ).rowcount
+                if reclaimed:
+                    db.connection.execute("DELETE FROM resource_leases WHERE owner=?", (job_id,))
+
+
+def main():
+    from slr_engine.workflow.discovery import process_openalex_page
+    from slr_engine.workflow.automation import process_v1_paper
+    from slr_engine.workflow.extraction import process_evidence_page
+    from slr_engine.workflow.critic import process_critique
+    from slr_engine.workflow.snowball import process_snowball_page
+    from slr_engine.workflow.v2 import process_v2_page
+    from slr_engine.workflow.synthesis import process_synthesis_batch, process_synthesis_merge
+    from slr_engine.core.jobs import enqueue
+
+    root = Path(os.environ.get("SLR_ENGINE_DATA", Path.home() / "SLR-Engine"))
+    handlers = {"openalex_page": process_openalex_page, "v1_paper": process_v1_paper,
+                "evidence_page": process_evidence_page, "critic_evidence": process_critique,
+                "snowball_page": process_snowball_page, "v2_page": process_v2_page,
+                "synthesis_batch": process_synthesis_batch, "synthesis_merge": process_synthesis_merge}
+    with open_store(root) as db:
+        reclaim_dead_workers(db)
+        # Repair unfinished scheduling from versions that queued work incrementally.
+        from slr_engine.core.jobs import enqueue_many
+        with db.connection:
+            for run_id, paper_ids in db.connection.execute(
+                "SELECT id,paper_ids FROM screening_runs WHERE status='pending'"
+            ).fetchall():
+                enqueue_many(db, "v1_paper", [{"run_id": run_id, "paper_id": paper_id} for paper_id in json.loads(paper_ids)])
+            for run_id, task_keys in db.connection.execute(
+                "SELECT id,task_keys FROM evidence_extraction_runs WHERE status='pending'"
+            ).fetchall():
+                enqueue_many(db, "evidence_page", [{"run_id": run_id, **task} for task in json.loads(task_keys)])
+            for run_id, tasks in db.connection.execute(
+                "SELECT id,tasks FROM v2_runs WHERE status='pending'"
+            ).fetchall():
+                enqueue_many(db, "v2_page", [{"run_id": run_id, **task} for task in json.loads(tasks)])
+            for run_id, batches in db.connection.execute(
+                "SELECT id,batches FROM synthesis_runs WHERE status='pending'"
+            ).fetchall():
+                enqueue_many(db, "synthesis_batch", [{"run_id": run_id, "batch_index": index}
+                                                       for index in range(len(json.loads(batches)))])
+        while True:
+            for batch_id, cursor in db.connection.execute(
+                "SELECT id,cursor FROM search_batches WHERE status='pending' AND cursor IS NOT NULL"
+            ).fetchall():
+                enqueue(db, "openalex_page", {"batch_id": batch_id, "cursor": cursor})
+            for batch_id, cursor in db.connection.execute(
+                "SELECT id,cursor FROM citation_batches WHERE status='pending' AND cursor<>''"
+            ).fetchall():
+                enqueue(db, "snowball_page", {"batch_id": batch_id, "cursor": cursor})
+            if not run_next(db, handlers):
+                time.sleep(2)
+
+
+if __name__ == "__main__":
+    main()
