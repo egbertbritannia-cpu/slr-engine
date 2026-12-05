@@ -81,7 +81,7 @@ Quy mô nghiệm thu đề xuất gồm khoảng 40 bản ghi để hiệu chỉ
 
 ## Tài liệu đối chiếu
 
-- [Kiến trúc SLR](../../../SLR_Multi_Agent_Architecture.md)
-- [SWT302 Week 6](../../../week6_full.html)
-- [SWT302 Week 7](../../../week7_full.html)
-- [Nội dung Week 7 dạng Markdown](../../../week7_full_content.md)
+- [Kiến trúc SLR](../../architecture/SLR_Multi_Agent_Architecture.md)
+- [SWT302 Week 6](../../../references/coursework/week6_full.html)
+- [SWT302 Week 7](../../../references/coursework/week7_full.html)
+- [Nội dung Week 7 dạng Markdown](../../../references/coursework/week7_full_content.md)

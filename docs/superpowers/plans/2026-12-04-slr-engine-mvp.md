@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.11+, SQLite, Pydantic, Streamlit, Ollama, HTTPX, PyMuPDF, pytest, PowerShell và GitHub Actions. Đây là lựa chọn triển khai của kế hoạch.
 
-**Spec:** [Đặc tả MVP đã duyệt trong hội thoại](../specs/2026-12-04-slr-engine-mvp-design.md). Đọc cùng [kiến trúc](../../../SLR_Multi_Agent_Architecture.md), [Week 6](../../../week6_full.html) và [Week 7](../../../week7_full.html).
+**Spec:** [Đặc tả MVP đã duyệt trong hội thoại](../specs/2026-12-04-slr-engine-mvp-design.md). Đọc cùng [kiến trúc](../../architecture/SLR_Multi_Agent_Architecture.md), [Week 6](../../../references/coursework/week6_full.html) và [Week 7](../../../references/coursework/week7_full.html).
 
 ## Global Constraints
 

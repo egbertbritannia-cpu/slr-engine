@@ -72,7 +72,7 @@ New-Item -ItemType Directory -Path $run
 
 ## M6. Cài và vận hành đúng gói Windows
 
-- [x] Giải nén ZIP đã đối chiếu hash vào thư mục mới có dấu và khoảng trắng. Mở PowerShell mới, bỏ PYTHONPATH của worktree, đặt SLR_ENGINE_DATA tới dữ liệu thử riêng. Chạy setup.ps1 rồi start.ps1 theo [hướng dẫn cài](../../windows-install.md). Lưu log và xác nhận tiến trình nạp mã từ bản giải nén.
+- [x] Giải nén ZIP đã đối chiếu hash vào thư mục mới có dấu và khoảng trắng. Mở PowerShell mới, bỏ PYTHONPATH của worktree, đặt SLR_ENGINE_DATA tới dữ liệu thử riêng. Chạy setup.ps1 rồi start.ps1 theo [hướng dẫn cài](../../guides/windows-install.md). Lưu log và xác nhận tiến trình nạp mã từ bản giải nén.
 - [x] Với Ollama thật, lập chỉ mục PDF tổng hợp, chạy một lượt sinh có dẫn nguồn, mở trang, đóng ứng dụng và mở lại. Ghi model/digest, runtime và snapshot. Thiếu model hoặc runtime thì đánh dấu ca này bị chặn.
 - [x] Kiểm kết nối thật trên một truy vấn nhỏ cho từng nguồn, đối chiếu DOI và đường dẫn PDF mở của một bài có đáp án biết trước. Ghi ngày, trạng thái nguồn và lỗi giới hạn truy cập. Che thông tin xác thực trong bằng chứng.
 

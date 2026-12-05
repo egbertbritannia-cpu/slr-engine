@@ -20,8 +20,10 @@ Lượt tìm hoặc nhập có thể được đánh dấu thăm dò; các ngu�
 
 Gợi ý tổng hợp AI được tạo theo từng lô tối đa tám paper. Có thể chọn các gợi ý để AI so sánh giữa các lô; người dùng cần kiểm tra bằng chứng và các kết quả trái chiều trước khi duyệt nhận định.
 
-Chạy `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1` để cài phụ thuộc trước lần chạy đầu. Cấu hình, sao lưu và phục hồi được mô tả tại [hướng dẫn Windows](docs/windows-install.md). [Biên bản ai.16](docs/acceptance/2026-12-05-ai11-acceptance.md) ghi rõ phạm vi kiểm thử và giới hạn chất lượng AI trên dữ liệu thật.
+Chạy `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1` để cài phụ thuộc trước lần chạy đầu. Cấu hình, sao lưu và phục hồi được mô tả tại [hướng dẫn Windows](docs/guides/windows-install.md). [Biên bản ai.16](docs/acceptance/2026-12-05-ai11-acceptance.md) ghi rõ phạm vi kiểm thử và giới hạn chất lượng AI trên dữ liệu thật.
 
 `src/` là mã sản phẩm; `tests/` là bộ kiểm thử; `scripts/` chỉ chứa công cụ cài, chạy và đóng gói. Script dùng một lần của lượt nghiệm thu ngày 05/12 được lưu trong `artifacts/test-runs/20261205/acceptance-scripts.zip` để tra cứu, không đóng kèm bản cài. SLR Engine không cần thư mục mã LitLens cũ.
 
 Giới hạn nghiệm thu, chất lượng AI chưa đo trên holdout thật và yêu cầu duyệt nguồn được ghi trong [biên bản nghiệm thu](docs/acceptance/2026-12-05-ai11-acceptance.md).
+
+Xem [cấu trúc thư mục](docs/architecture/repository-structure.md). [Chỉ mục tài liệu](docs/README.md) chỉ có trong repo.
