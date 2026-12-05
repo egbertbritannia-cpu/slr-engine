@@ -19,7 +19,10 @@ $paths = @("src", ".streamlit/config.toml", "scripts/setup.ps1", "scripts/start.
            "docs/maintenance/2026-12-05-refactor.md", "docs/maintenance/2026-12-05-repository-reorganization.md",
            "docs/acceptance/2026-12-05-ai11-acceptance.md",
            "docs/acceptance/2026-12-05-real-rq-pilot.md",
-           "docs/acceptance/2026-12-05-official-prototype-integration.md")
+           "docs/acceptance/2026-12-05-official-prototype-integration.md",
+           "docs/acceptance/2026-12-05-official-prototype-review.md",
+           "docs/superpowers/specs/2026-12-05-official-prototype-integration-design.md",
+           "docs/superpowers/plans/2026-12-05-official-prototype-integration.md")
 $zip = [System.IO.Compression.ZipFile]::Open($output, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($relative in $paths) {

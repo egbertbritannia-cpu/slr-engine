@@ -1,6 +1,6 @@
 # Nghiệm thu tích hợp prototype chính thức
 
-Ngày: 05/12/2026, Asia/Saigon. Nhánh: `feat/official-prototype`. Trạng thái: đang hoàn tất nghiệm thu toàn bộ và rà soát; các kết quả bên dưới chỉ ghi bước đã chạy.
+Bắt đầu: 05/12/2026; hoàn tất: 06/12/2026, Asia/Saigon. Nhánh: `feat/official-prototype`. Kiểm thử, review độc lập và startup bản đóng gói đã qua.
 
 ## Phạm vi
 
@@ -16,6 +16,11 @@ Nguồn mẫu: project Stitch `13874536186558676387`, bản export `slr-engine-o
 - Menu từ chối ID dự án/protocol không thuộc ngữ cảnh; replay event không mở lặp dialog. Tạo dự án được kiểm tra lưu/mở lại và không sinh hai bản ghi khi rerun.
 - Chuyển ngữ cảnh có cảnh báo lưu trước; reset trạng thái widget/upload/download chưa lưu, giữ nguyên dữ liệu SQLite. Test dùng hai dự án và protocol riêng biệt.
 - Thay đổi nguồn sau kiểm định tạo ghi chú “Cần xem lại”; xuất hồ sơ chính thức bị chặn khi readiness chưa đạt.
+- Suite đầy đủ trên snapshot `e43bb88`: `D:/project/slr-engine/.venv/Scripts/python.exe -u -m pytest tests -q --maxfail=1` — **84 passed, 1 deselected, 2 warnings**, 144,32 giây. Trong đó 19 E2E, 65 unit/integration. Hai cảnh báo thuộc fixture pytest/plugin và quyền ghi cache của môi trường kiểm thử, không phải lỗi ứng dụng.
+- E2E bao gồm hành trình RQ qua thu thập nguồn giả lập, V1, PDF/V2, trích xuất và xuất ZIP; RAG chạy qua worker; graph đề xuất → duyệt → thu hồi → sửa quan hệ, kiểm tra đúng tên người duyệt và lịch sử trong SQLite. Bộ chọn graph được đưa vào vùng nhìn và lọc/chọn rõ thay cho giả định về phím End của combobox; cả thao tác lưu và sửa được gửi nguyên tử trong một form.
+- Protocol có cùng RQ được phân biệt bằng mã revision ngắn trong menu, không gán số phiên bản giả từ dữ liệu demo.
+- `test_official_assets_are_packaged` kiểm tra thật ZIP chứa hai TTF, notice, CSS và `.streamlit/config.toml`. Kiểm tra từ ZIP giải nén: startup, tạo dự án và font offline đều qua; dùng kho tạm riêng và Python đã có phụ thuộc.
+- Kiểm tra trực tiếp trợ giúp tiêu đề bằng bàn phím Enter: mở/đóng được; ảnh `keyboard-help.png`. Bộ ảnh tổng hợp: `screen-contact-sheet.png`.
 - 14 ảnh thực tế: `artifacts/test-runs/20261205/prototype-integration/SCR-00.png` đến `SCR-13.png`, cùng `render-report.json`. Khi chụp native scrollbar, bỏ cờ headless `--hide-scrollbars` để không che thanh cuộn của trình duyệt.
 
 ## Khác biệt được ghi rõ
@@ -29,4 +34,11 @@ Nguồn mẫu: project Stitch `13874536186558676387`, bản export `slr-engine-o
 
 Đây là kiểm chứng tích hợp UI bằng dữ liệu tổng hợp; không xác nhận chất lượng AI trên dữ liệu nghiên cứu thật, không chạy API trả phí hoặc xóa/chuyển đổi kho người dùng. Chưa merge main, push hoặc phát hành. Font ChiKareGo2/FindersKeepers gốc của Giles Booth; derivative SLR và thông báo quyền nằm cùng package trong `ui/mac/fonts/`.
 
-Kết quả suite đầy đủ, kiểm tra gói ZIP, startup từ bản giải nén và rà soát độc lập sẽ được bổ sung sau khi thực hiện xong.
+## Kết quả bàn giao
+
+- Sau sửa review, snapshot mã sản phẩm `b6fbdbf`: cùng lệnh pytest ở trên — **87 passed, 1 deselected, 2 warnings**, 152,71 giây. Live test không chạy.
+- Ba phát hiện Important đã được tái hiện RED rồi sửa GREEN: Enter không gửi nhầm quyết định graph; chọn lại dự án giữ protocol/form; nội dung model/paper hiển thị nguyên văn và không tải ảnh Markdown. Xem `2026-12-05-official-prototype-review.md`. Không có Critical hoặc mục reviewer từ chối đánh giá; không gọi review lần hai.
+- Góp ý nhỏ còn lại: đọc protocol đầy đủ của mọi dự án trên mỗi rerun có thể chậm khi số dự án tăng; tối ưu truy vấn metadata được để lại.
+- Gói nguồn bàn giao: `slr-engine-0.1.0-prototype.2.zip`, kèm SHA256. Gói gồm nguồn, font/notice, cấu hình Streamlit, hướng dẫn, spec, plan và hai báo cáo nghiệm thu. Chạy `scripts/setup.ps1`, rồi `scripts/start.ps1` theo README; không bao gồm môi trường Python hoặc dữ liệu người dùng. Bản `.1` là gói kiểm tra nội bộ trước khi chốt tài liệu, không phải gói bàn giao.
+- Ảnh cuối của 14 màn đã chụp lại sau sửa review. Gói bằng chứng gồm ảnh, log kiểm thử, ledger và review diff; không chứa kho dữ liệu người dùng.
+- Main chưa merge; không push hoặc phát hành. Kiểm thử xanh không tự động phê duyệt tích hợp nhánh.
