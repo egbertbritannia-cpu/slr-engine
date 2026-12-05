@@ -1,0 +1,1213 @@
+{
+  "runtime_commit": "39e700552e51214370028800d04b00c635ba8389",
+  "project_id": "cc82aaf8-2f99-4eb2-a456-4c206be07486",
+  "revision_id": "6594fa0f-7371-4b20-a4f1-19bcef21fe42",
+  "batch_id": "87983089-9cfb-4659-beeb-8402f43636cd",
+  "job_id": "886d0c5d-cdfb-46d9-979b-63957f853e60",
+  "job_kind": "openalex_page",
+  "job_key": "0c4361b0daaed894e020c3558d124ab2101b2a2c0cfb18572b9db29796efacc6",
+  "payload": {
+    "batch_id": "87983089-9cfb-4659-beeb-8402f43636cd",
+    "cursor": "*"
+  },
+  "snapshot_id": "78b5d308-e56a-4697-8650-7f4411267c08",
+  "snapshot_content": {
+    "ai_claim_assessments": [],
+    "ai_claim_traces": [],
+    "ai_document_indexes": [],
+    "ai_evaluation_reports": [],
+    "ai_evaluation_sets": [],
+    "ai_graph_edges": [],
+    "ai_graph_reviews": [],
+    "ai_invalid_outputs": [],
+    "ai_passages": [],
+    "ai_pdf_attempts": [],
+    "ai_rag_runs": [],
+    "ai_retrieval_batches": [],
+    "ai_retrieval_runs": [],
+    "citation_batches": [],
+    "citation_pages": [],
+    "claim_links": [],
+    "claim_retractions": [],
+    "claims": [],
+    "contribution_decisions": [],
+    "contribution_evidence": [],
+    "contribution_items": [],
+    "contributions": [],
+    "critic_findings": [],
+    "decisions": [],
+    "dedup_candidates": [],
+    "dedup_links": [],
+    "document_origins": [],
+    "document_transcriptions": [],
+    "documents": [],
+    "evidence": [],
+    "evidence_packets": [],
+    "evidence_reviews": [],
+    "extraction_proposals": [],
+    "extraction_results": [],
+    "extraction_runs": [],
+    "independent_reviews": [],
+    "metadata_updates": [],
+    "packets": [],
+    "paper_aliases": [],
+    "papers": [],
+    "pilot_reference": [],
+    "protocol": {
+      "approved_at": "2026-12-05T06:37:35.813187+00:00",
+      "approved_by": "synthetic",
+      "content": {
+        "branches": [
+          {
+            "description": "eligible",
+            "id": "B1"
+          }
+        ],
+        "exclusion": [
+          "excluded"
+        ],
+        "inclusion": [
+          "eligible"
+        ],
+        "profile": "Tùy chỉnh",
+        "rq": "Synthetic compatibility RQ",
+        "search_string": "compatibility",
+        "sources": [
+          "OpenAlex"
+        ]
+      },
+      "created_at": "2026-12-05T06:37:35.812187+00:00",
+      "hash": "7b7c4a63abf00c90b443885523318a8da71abeed449f883eae3c4b1f7f3b64c3",
+      "id": "6594fa0f-7371-4b20-a4f1-19bcef21fe42",
+      "parent_id": null,
+      "project_id": "cc82aaf8-2f99-4eb2-a456-4c206be07486",
+      "reason": "",
+      "status": "approved"
+    },
+    "research_gaps": [],
+    "resolutions": [],
+    "retracted_claims": [],
+    "review_notes": [],
+    "rubrics": [],
+    "screening_inputs": [],
+    "screening_proposals": [],
+    "screening_runs": [],
+    "search_authorizations": [
+      {
+        "created_at": "2026-12-05T06:37:35.814187+00:00",
+        "id": "ccaa9034-2918-412e-bfc6-b4dc34485e90",
+        "project_id": "cc82aaf8-2f99-4eb2-a456-4c206be07486",
+        "protocol_id": "6594fa0f-7371-4b20-a4f1-19bcef21fe42",
+        "purpose": "main",
+        "query": "compatibility",
+        "reason": "Theo protocol đã duyệt",
+        "reviewer": "synthetic"
+      }
+    ],
+    "search_batches": [
+      {
+        "authorization_id": "ccaa9034-2918-412e-bfc6-b4dc34485e90",
+        "created_at": "2026-12-05T06:37:35.814187+00:00",
+        "cursor": "*",
+        "error": null,
+        "executed_query": "compatibility",
+        "id": "87983089-9cfb-4659-beeb-8402f43636cd",
+        "project_id": "cc82aaf8-2f99-4eb2-a456-4c206be07486",
+        "protocol_id": "6594fa0f-7371-4b20-a4f1-19bcef21fe42",
+        "query": "compatibility",
+        "received": 0,
+        "scope": "official",
+        "source": "OpenAlex",
+        "status": "pending",
+        "total_reported": null,
+        "updated_at": "2026-12-05T06:37:35.814187+00:00"
+      }
+    ],
+    "seed_reviews": [],
+    "seeds": [],
+    "snowball_runs": [],
+    "source_errors": [],
+    "source_integrity_reviews": [],
+    "source_records": [],
+    "source_run_authorizations": [],
+    "source_runs": [],
+    "stage_reviews": [],
+    "synthesis_results": [],
+    "synthesis_runs": [],
+    "synthesis_suggestions": [],
+    "v2_page_results": [],
+    "v2_runs": []
+  },
+  "schema": [
+    [
+      "index",
+      "documents_paper_lookup",
+      "documents",
+      "CREATE INDEX documents_paper_lookup ON documents(paper_id)"
+    ],
+    [
+      "index",
+      "evidence_values_lookup",
+      "evidence_values",
+      "CREATE INDEX evidence_values_lookup\n            ON evidence_values(protocol_id,paper_id,field)"
+    ],
+    [
+      "index",
+      "jobs_pending_lookup",
+      "jobs",
+      "CREATE INDEX jobs_pending_lookup ON jobs(status,available_at)"
+    ],
+    [
+      "index",
+      "paper_search_lookup",
+      "paper_search_index",
+      "CREATE INDEX paper_search_lookup ON paper_search_index(project_id,year,prefix)"
+    ],
+    [
+      "index",
+      "papers_project_doi",
+      "papers",
+      "CREATE INDEX papers_project_doi ON papers(project_id, doi)"
+    ],
+    [
+      "index",
+      "papers_project_year",
+      "papers",
+      "CREATE INDEX papers_project_year ON papers(project_id, year)"
+    ],
+    [
+      "index",
+      "screening_decisions_lookup",
+      "screening_decisions",
+      "CREATE INDEX screening_decisions_lookup\n            ON screening_decisions(protocol_id,paper_id,stage)"
+    ],
+    [
+      "index",
+      "source_records_paper_run",
+      "source_records",
+      "CREATE INDEX source_records_paper_run\n            ON source_records(paper_id,run_id)"
+    ],
+    [
+      "index",
+      "source_records_run_paper",
+      "source_records",
+      "CREATE INDEX source_records_run_paper\n            ON source_records(run_id,paper_id)"
+    ],
+    [
+      "index",
+      "source_runs_scope_lookup",
+      "source_runs",
+      "CREATE INDEX source_runs_scope_lookup\n            ON source_runs(project_id,protocol_id,scope)"
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_claim_assessments_1",
+      "ai_claim_assessments",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_claim_traces_1",
+      "ai_claim_traces",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_document_indexes_1",
+      "ai_document_indexes",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_embedding_versions_1",
+      "ai_embedding_versions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_embeddings_1",
+      "ai_embeddings",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_evaluation_drafts_1",
+      "ai_evaluation_drafts",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_evaluation_reports_1",
+      "ai_evaluation_reports",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_evaluation_sets_1",
+      "ai_evaluation_sets",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_graph_edges_1",
+      "ai_graph_edges",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_graph_pair_results_1",
+      "ai_graph_pair_results",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_graph_reviews_1",
+      "ai_graph_reviews",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_invalid_outputs_1",
+      "ai_invalid_outputs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_passages_1",
+      "ai_passages",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_passages_2",
+      "ai_passages",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_pdf_attempts_1",
+      "ai_pdf_attempts",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_protocol_suggestions_1",
+      "ai_protocol_suggestions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_queue_orders_1",
+      "ai_queue_orders",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_rag_runs_1",
+      "ai_rag_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_rerank_runs_1",
+      "ai_rerank_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_retrieval_batches_1",
+      "ai_retrieval_batches",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_retrieval_runs_1",
+      "ai_retrieval_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_citation_batches_1",
+      "citation_batches",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_citation_pages_1",
+      "citation_pages",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_citation_pages_2",
+      "citation_pages",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_claim_links_1",
+      "claim_links",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_claim_retractions_1",
+      "claim_retractions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_claim_retractions_2",
+      "claim_retractions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_claims_1",
+      "claims",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_conflict_resolutions_1",
+      "conflict_resolutions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_contribution_decisions_1",
+      "contribution_decisions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_contribution_evidence_1",
+      "contribution_evidence",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_contribution_items_1",
+      "contribution_items",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_contributions_1",
+      "contributions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_contributions_2",
+      "contributions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_critic_findings_1",
+      "critic_findings",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_dedup_candidates_1",
+      "dedup_candidates",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_dedup_candidates_2",
+      "dedup_candidates",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_dedup_links_1",
+      "dedup_links",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_document_origins_1",
+      "document_origins",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_document_transcriptions_1",
+      "document_transcriptions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_documents_1",
+      "documents",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_evidence_extraction_runs_1",
+      "evidence_extraction_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_evidence_packets_1",
+      "evidence_packets",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_evidence_page_results_1",
+      "evidence_page_results",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_evidence_proposals_1",
+      "evidence_proposals",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_evidence_reviews_1",
+      "evidence_reviews",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_evidence_values_1",
+      "evidence_values",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_export_runs_1",
+      "export_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_independent_reviews_1",
+      "independent_reviews",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_jobs_1",
+      "jobs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_jobs_2",
+      "jobs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_paper_aliases_1",
+      "paper_aliases",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_paper_metadata_updates_1",
+      "paper_metadata_updates",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_paper_search_index_1",
+      "paper_search_index",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_papers_1",
+      "papers",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_pilot_reference_1",
+      "pilot_reference",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_projects_1",
+      "projects",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_protocol_versions_1",
+      "protocol_versions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_research_gaps_1",
+      "research_gaps",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_resource_leases_1",
+      "resource_leases",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_review_notes_1",
+      "review_notes",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_review_packets_1",
+      "review_packets",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_rubric_assessments_1",
+      "rubric_assessments",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_screening_decisions_1",
+      "screening_decisions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_screening_inputs_1",
+      "screening_inputs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_screening_proposals_1",
+      "screening_proposals",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_screening_proposals_2",
+      "screening_proposals",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_screening_runs_1",
+      "screening_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_search_authorizations_1",
+      "search_authorizations",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_search_batches_1",
+      "search_batches",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_search_pages_1",
+      "search_pages",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_search_pages_2",
+      "search_pages",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_snapshots_1",
+      "snapshots",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_snowball_runs_1",
+      "snowball_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_snowball_runs_2",
+      "snowball_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_snowball_seed_reviews_1",
+      "snowball_seed_reviews",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_snowball_seeds_1",
+      "snowball_seeds",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_source_errors_1",
+      "source_errors",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_source_integrity_reviews_1",
+      "source_integrity_reviews",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_source_records_1",
+      "source_records",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_source_run_authorizations_1",
+      "source_run_authorizations",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_source_runs_1",
+      "source_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_stage_reviews_1",
+      "stage_reviews",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_synthesis_results_1",
+      "synthesis_results",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_synthesis_runs_1",
+      "synthesis_runs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_synthesis_suggestions_1",
+      "synthesis_suggestions",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_v2_page_results_1",
+      "v2_page_results",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_v2_runs_1",
+      "v2_runs",
+      null
+    ],
+    [
+      "index",
+      "stage_reviews_lookup",
+      "stage_reviews",
+      "CREATE INDEX stage_reviews_lookup\n            ON stage_reviews(project_id,protocol_id,stage)"
+    ],
+    [
+      "table",
+      "ai_claim_assessments",
+      "ai_claim_assessments",
+      "CREATE TABLE ai_claim_assessments (\n            id TEXT PRIMARY KEY, rag_run_id TEXT NOT NULL REFERENCES ai_rag_runs(id),\n            claim_index INTEGER NOT NULL, supported INTEGER NOT NULL,\n            reviewer TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_claim_traces",
+      "ai_claim_traces",
+      "CREATE TABLE ai_claim_traces (\n            claim_id TEXT PRIMARY KEY REFERENCES claims(id),\n            rag_run_id TEXT NOT NULL REFERENCES ai_rag_runs(id),\n            citations TEXT NOT NULL, edge_ids TEXT NOT NULL\n        , claim_index INTEGER)"
+    ],
+    [
+      "table",
+      "ai_document_indexes",
+      "ai_document_indexes",
+      "CREATE TABLE ai_document_indexes (\n            document_id TEXT PRIMARY KEY REFERENCES documents(id),\n            model TEXT NOT NULL, model_digest TEXT, lexical_ready INTEGER NOT NULL,\n            semantic_ready INTEGER NOT NULL, error TEXT, updated_at TEXT NOT NULL\n        , runtime TEXT)"
+    ],
+    [
+      "table",
+      "ai_embedding_versions",
+      "ai_embedding_versions",
+      "CREATE TABLE ai_embedding_versions (\n            passage_id TEXT NOT NULL REFERENCES ai_passages(id), model TEXT NOT NULL,\n            model_digest TEXT NOT NULL, runtime TEXT NOT NULL, vector TEXT NOT NULL,\n            PRIMARY KEY(passage_id, model_digest, runtime)\n        )"
+    ],
+    [
+      "table",
+      "ai_embeddings",
+      "ai_embeddings",
+      "CREATE TABLE ai_embeddings (\n            passage_id TEXT NOT NULL REFERENCES ai_passages(id), model TEXT NOT NULL,\n            model_digest TEXT NOT NULL, vector TEXT NOT NULL,\n            PRIMARY KEY(passage_id, model_digest)\n        )"
+    ],
+    [
+      "table",
+      "ai_evaluation_drafts",
+      "ai_evaluation_drafts",
+      "CREATE TABLE ai_evaluation_drafts (\n            project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            manifest TEXT NOT NULL, updated_at TEXT NOT NULL,\n            PRIMARY KEY(project_id,protocol_id)\n        )"
+    ],
+    [
+      "table",
+      "ai_evaluation_reports",
+      "ai_evaluation_reports",
+      "CREATE TABLE ai_evaluation_reports (\n            id TEXT PRIMARY KEY, snapshot_id TEXT NOT NULL REFERENCES snapshots(id),\n            evaluation_set_id TEXT NOT NULL REFERENCES ai_evaluation_sets(id),\n            report TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_evaluation_sets",
+      "ai_evaluation_sets",
+      "CREATE TABLE ai_evaluation_sets (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            manifest TEXT NOT NULL, sha256 TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_graph_edges",
+      "ai_graph_edges",
+      "CREATE TABLE ai_graph_edges (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            snapshot_id TEXT NOT NULL REFERENCES snapshots(id),\n            source_passage_id TEXT NOT NULL REFERENCES ai_passages(id),\n            target_passage_id TEXT NOT NULL REFERENCES ai_passages(id),\n            source_evidence_id TEXT NOT NULL REFERENCES evidence_values(id),\n            target_evidence_id TEXT NOT NULL REFERENCES evidence_values(id),\n            relation TEXT NOT NULL, explanation TEXT NOT NULL, model TEXT NOT NULL,\n            model_digest TEXT NOT NULL, created_at TEXT NOT NULL\n        , parent_edge_id TEXT REFERENCES ai_graph_edges(id), prompt_hash TEXT, runtime TEXT)"
+    ],
+    [
+      "table",
+      "ai_graph_pair_results",
+      "ai_graph_pair_results",
+      "CREATE TABLE ai_graph_pair_results (\n            job_key TEXT PRIMARY KEY, edge_id TEXT REFERENCES ai_graph_edges(id),\n            relation TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_graph_reviews",
+      "ai_graph_reviews",
+      "CREATE TABLE ai_graph_reviews (\n            id TEXT PRIMARY KEY, edge_id TEXT NOT NULL REFERENCES ai_graph_edges(id),\n            decision TEXT NOT NULL, reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_invalid_outputs",
+      "ai_invalid_outputs",
+      "CREATE TABLE ai_invalid_outputs (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), kind TEXT NOT NULL,\n            run_id TEXT NOT NULL, task_key TEXT NOT NULL, raw_output TEXT NOT NULL,\n            error TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_passages",
+      "ai_passages",
+      "CREATE TABLE ai_passages (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), document_id TEXT NOT NULL REFERENCES documents(id),\n            text_hash TEXT NOT NULL, page INTEGER NOT NULL, start_offset INTEGER NOT NULL,\n            end_offset INTEGER NOT NULL, text TEXT NOT NULL,\n            UNIQUE(document_id, page, start_offset, end_offset, text_hash)\n        )"
+    ],
+    [
+      "table",
+      "ai_pdf_attempts",
+      "ai_pdf_attempts",
+      "CREATE TABLE ai_pdf_attempts (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), source TEXT NOT NULL,\n            url TEXT NOT NULL, status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_protocol_suggestions",
+      "ai_protocol_suggestions",
+      "CREATE TABLE ai_protocol_suggestions (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            topic TEXT NOT NULL, model TEXT NOT NULL, model_digest TEXT NOT NULL,\n            runtime TEXT NOT NULL, prompt_hash TEXT NOT NULL, output TEXT,\n            status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_queue_orders",
+      "ai_queue_orders",
+      "CREATE TABLE ai_queue_orders (\n            id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES screening_runs(id),\n            decision_ids TEXT NOT NULL, paper_ids TEXT NOT NULL,\n            algorithm TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_rag_runs",
+      "ai_rag_runs",
+      "CREATE TABLE ai_rag_runs (\n            id TEXT PRIMARY KEY, snapshot_id TEXT NOT NULL REFERENCES snapshots(id),\n            question TEXT NOT NULL, model TEXT NOT NULL, model_digest TEXT NOT NULL,\n            prompt_hash TEXT NOT NULL, passage_ids TEXT NOT NULL,\n            result TEXT NOT NULL, created_at TEXT NOT NULL\n        , runtime TEXT)"
+    ],
+    [
+      "table",
+      "ai_rerank_runs",
+      "ai_rerank_runs",
+      "CREATE TABLE ai_rerank_runs (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            question TEXT NOT NULL, model TEXT NOT NULL, model_digest TEXT NOT NULL,\n            prompt_hash TEXT NOT NULL, original_order TEXT NOT NULL, result_order TEXT NOT NULL,\n            scores TEXT NOT NULL, fallback_reason TEXT, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_retrieval_batches",
+      "ai_retrieval_batches",
+      "CREATE TABLE ai_retrieval_batches (\n            id TEXT PRIMARY KEY, snapshot_id TEXT NOT NULL REFERENCES snapshots(id),\n            evaluation_set_id TEXT NOT NULL REFERENCES ai_evaluation_sets(id),\n            model TEXT NOT NULL, model_digest TEXT NOT NULL, runtime TEXT NOT NULL,\n            k INTEGER NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_retrieval_runs",
+      "ai_retrieval_runs",
+      "CREATE TABLE ai_retrieval_runs (\n            id TEXT PRIMARY KEY, snapshot_id TEXT NOT NULL REFERENCES snapshots(id),\n            evaluation_set_id TEXT NOT NULL REFERENCES ai_evaluation_sets(id),\n            question TEXT NOT NULL, model TEXT NOT NULL, model_digest TEXT NOT NULL,\n            runtime TEXT NOT NULL, result TEXT NOT NULL, created_at TEXT NOT NULL\n        , batch_id TEXT)"
+    ],
+    [
+      "table",
+      "citation_batches",
+      "citation_batches",
+      "CREATE TABLE citation_batches (\n            id TEXT PRIMARY KEY, snowball_run_id TEXT NOT NULL REFERENCES snowball_runs(id),\n            work_id TEXT NOT NULL, cursor TEXT NOT NULL, reference_ids TEXT,\n            status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "citation_pages",
+      "citation_pages",
+      "CREATE TABLE citation_pages (\n            id TEXT PRIMARY KEY, batch_id TEXT NOT NULL REFERENCES citation_batches(id),\n            cursor TEXT NOT NULL, next_cursor TEXT, source_run_id TEXT NOT NULL REFERENCES source_runs(id),\n            scanned INTEGER NOT NULL, received INTEGER NOT NULL, UNIQUE(batch_id,cursor)\n        )"
+    ],
+    [
+      "table",
+      "claim_links",
+      "claim_links",
+      "CREATE TABLE claim_links (\n            claim_id TEXT NOT NULL REFERENCES claims(id), evidence_id TEXT NOT NULL REFERENCES evidence_values(id),\n            role TEXT NOT NULL, PRIMARY KEY(claim_id,evidence_id,role)\n        )"
+    ],
+    [
+      "table",
+      "claim_retractions",
+      "claim_retractions",
+      "CREATE TABLE claim_retractions (\n            id TEXT PRIMARY KEY, claim_id TEXT NOT NULL REFERENCES claims(id),\n            reviewer TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL,\n            UNIQUE(claim_id)\n        )"
+    ],
+    [
+      "table",
+      "claims",
+      "claims",
+      "CREATE TABLE claims (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), rq TEXT NOT NULL,\n            claim TEXT NOT NULL, evidence_ids TEXT NOT NULL, reviewer TEXT NOT NULL,\n            created_at TEXT NOT NULL\n        , suggestion_id TEXT REFERENCES synthesis_suggestions(id))"
+    ],
+    [
+      "table",
+      "conflict_resolutions",
+      "conflict_resolutions",
+      "CREATE TABLE conflict_resolutions (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            kind TEXT NOT NULL, review_id TEXT NOT NULL, decision TEXT NOT NULL,\n            reason TEXT NOT NULL, reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "contribution_decisions",
+      "contribution_decisions",
+      "CREATE TABLE contribution_decisions (\n            id TEXT PRIMARY KEY, contribution_id TEXT NOT NULL REFERENCES contributions(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), stage TEXT NOT NULL, label TEXT NOT NULL,\n            reason TEXT NOT NULL, quote TEXT NOT NULL, reviewer TEXT NOT NULL, status TEXT NOT NULL\n        , near_rq TEXT, document_page INTEGER)"
+    ],
+    [
+      "table",
+      "contribution_evidence",
+      "contribution_evidence",
+      "CREATE TABLE contribution_evidence (\n            id TEXT PRIMARY KEY, contribution_id TEXT NOT NULL REFERENCES contributions(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), field TEXT NOT NULL, value TEXT NOT NULL,\n            document_sha256 TEXT, page INTEGER, quote TEXT NOT NULL, reviewer TEXT NOT NULL, status TEXT NOT NULL\n        , numeric_result_verified INTEGER NOT NULL DEFAULT 0, specific_metric_verified INTEGER NOT NULL DEFAULT 0)"
+    ],
+    [
+      "table",
+      "contribution_items",
+      "contribution_items",
+      "CREATE TABLE contribution_items (\n            contribution_id TEXT NOT NULL REFERENCES contributions(id),\n            external_id TEXT NOT NULL, paper_id TEXT NOT NULL REFERENCES papers(id),\n            PRIMARY KEY(contribution_id,external_id)\n        )"
+    ],
+    [
+      "table",
+      "contributions",
+      "contributions",
+      "CREATE TABLE contributions (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            member TEXT NOT NULL, sha256 TEXT NOT NULL, source_run_id TEXT NOT NULL REFERENCES source_runs(id),\n            created_at TEXT NOT NULL, UNIQUE(project_id, protocol_id, sha256)\n        )"
+    ],
+    [
+      "table",
+      "critic_findings",
+      "critic_findings",
+      "CREATE TABLE critic_findings (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            evidence_id TEXT NOT NULL REFERENCES evidence_values(id), model TEXT NOT NULL,\n            model_digest TEXT NOT NULL, verdict TEXT NOT NULL, reason TEXT NOT NULL,\n            raw_output TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL\n        , ollama_version TEXT, prompt_hash TEXT)"
+    ],
+    [
+      "table",
+      "dedup_candidates",
+      "dedup_candidates",
+      "CREATE TABLE dedup_candidates (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            paper_a TEXT NOT NULL REFERENCES papers(id), paper_b TEXT NOT NULL REFERENCES papers(id),\n            reason TEXT NOT NULL, status TEXT NOT NULL, resolved_by TEXT, resolution TEXT,\n            created_at TEXT NOT NULL, resolved_at TEXT, UNIQUE(paper_a, paper_b)\n        )"
+    ],
+    [
+      "table",
+      "dedup_links",
+      "dedup_links",
+      "CREATE TABLE dedup_links (\n            id TEXT PRIMARY KEY, source_record_id TEXT NOT NULL REFERENCES source_records(id),\n            original_paper_id TEXT REFERENCES papers(id), canonical_paper_id TEXT NOT NULL REFERENCES papers(id),\n            reason TEXT NOT NULL, reviewer TEXT, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "document_origins",
+      "document_origins",
+      "CREATE TABLE document_origins (\n            document_id TEXT PRIMARY KEY REFERENCES documents(id),\n            source TEXT NOT NULL, url TEXT, access_basis TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "document_transcriptions",
+      "document_transcriptions",
+      "CREATE TABLE document_transcriptions (\n            document_id TEXT PRIMARY KEY REFERENCES documents(id),\n            source_document_id TEXT NOT NULL REFERENCES documents(id),\n            page INTEGER NOT NULL, reviewer TEXT NOT NULL, text_sha256 TEXT NOT NULL,\n            page_count_verified INTEGER NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "documents",
+      "documents",
+      "CREATE TABLE documents (\n            id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(id),\n            sha256 TEXT NOT NULL, path TEXT NOT NULL, status TEXT NOT NULL,\n            pages TEXT, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "evidence_extraction_runs",
+      "evidence_extraction_runs",
+      "CREATE TABLE evidence_extraction_runs (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id),\n            document_id TEXT NOT NULL REFERENCES documents(id), document_sha256 TEXT NOT NULL,\n            model TEXT NOT NULL, model_digest TEXT NOT NULL, prompt_hash TEXT NOT NULL,\n            task_keys TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL\n        , ollama_version TEXT, basis_v2_id TEXT REFERENCES screening_decisions(id))"
+    ],
+    [
+      "table",
+      "evidence_packets",
+      "evidence_packets",
+      "CREATE TABLE evidence_packets (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            seed INTEGER NOT NULL, items TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "evidence_page_results",
+      "evidence_page_results",
+      "CREATE TABLE evidence_page_results (\n            run_id TEXT NOT NULL REFERENCES evidence_extraction_runs(id), task_key TEXT NOT NULL,\n            raw_output TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(run_id,task_key)\n        )"
+    ],
+    [
+      "table",
+      "evidence_proposals",
+      "evidence_proposals",
+      "CREATE TABLE evidence_proposals (\n            id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES evidence_extraction_runs(id),\n            task_key TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL,\n            page INTEGER NOT NULL, quote TEXT NOT NULL, status TEXT NOT NULL,\n            details TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "evidence_reviews",
+      "evidence_reviews",
+      "CREATE TABLE evidence_reviews (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), evidence_id TEXT NOT NULL REFERENCES evidence_values(id),\n            reviewer TEXT NOT NULL, value TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "evidence_values",
+      "evidence_values",
+      "CREATE TABLE evidence_values (\n            id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            field TEXT NOT NULL, value TEXT NOT NULL, document_id TEXT REFERENCES documents(id),\n            page INTEGER, quote TEXT NOT NULL, reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        , numeric_result_verified INTEGER NOT NULL DEFAULT 0, specific_metric_verified INTEGER NOT NULL DEFAULT 0, proposal_id TEXT REFERENCES evidence_proposals(id))"
+    ],
+    [
+      "table",
+      "export_runs",
+      "export_runs",
+      "CREATE TABLE export_runs (\n            id TEXT PRIMARY KEY, snapshot_id TEXT NOT NULL REFERENCES snapshots(id),\n            kind TEXT NOT NULL, sha256 TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "independent_reviews",
+      "independent_reviews",
+      "CREATE TABLE independent_reviews (\n            id TEXT PRIMARY KEY, packet_id TEXT NOT NULL REFERENCES review_packets(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), initial_decision_id TEXT NOT NULL,\n            label TEXT NOT NULL, reason TEXT NOT NULL, reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "jobs",
+      "jobs",
+      "CREATE TABLE jobs (\n            id TEXT PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL,\n            key TEXT NOT NULL UNIQUE, status TEXT NOT NULL, result TEXT, error TEXT,\n            attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL\n        , lease_until TEXT, available_at TEXT, worker_pid INTEGER)"
+    ],
+    [
+      "table",
+      "paper_aliases",
+      "paper_aliases",
+      "CREATE TABLE paper_aliases (\n            duplicate_id TEXT PRIMARY KEY REFERENCES papers(id),\n            canonical_id TEXT NOT NULL REFERENCES papers(id),\n            candidate_id TEXT NOT NULL REFERENCES dedup_candidates(id), created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "paper_metadata_updates",
+      "paper_metadata_updates",
+      "CREATE TABLE paper_metadata_updates (\n            id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(id),\n            source_record_id TEXT NOT NULL REFERENCES source_records(id),\n            changed_fields TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "paper_search_index",
+      "paper_search_index",
+      "CREATE TABLE paper_search_index (\n            paper_id TEXT PRIMARY KEY REFERENCES papers(id), project_id TEXT NOT NULL REFERENCES projects(id),\n            year TEXT NOT NULL, title_norm TEXT NOT NULL, prefix TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "papers",
+      "papers",
+      "CREATE TABLE papers (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            title TEXT NOT NULL, abstract TEXT, doi TEXT, year TEXT,\n            authors TEXT, metadata TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "pilot_reference",
+      "pilot_reference",
+      "CREATE TABLE pilot_reference (\n            run_id TEXT NOT NULL REFERENCES screening_runs(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), label TEXT NOT NULL,\n            reviewer TEXT NOT NULL, PRIMARY KEY(run_id, paper_id)\n        )"
+    ],
+    [
+      "table",
+      "projects",
+      "projects",
+      "CREATE TABLE projects (id TEXT PRIMARY KEY, title TEXT NOT NULL)"
+    ],
+    [
+      "table",
+      "protocol_versions",
+      "protocol_versions",
+      "CREATE TABLE protocol_versions (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            content TEXT NOT NULL, status TEXT NOT NULL, content_hash TEXT,\n            created_at TEXT NOT NULL, approved_by TEXT, approved_at TEXT,\n            parent_id TEXT REFERENCES protocol_versions(id), reason TEXT\n        )"
+    ],
+    [
+      "table",
+      "research_gaps",
+      "research_gaps",
+      "CREATE TABLE research_gaps (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            rq TEXT NOT NULL, statement TEXT NOT NULL, gap_type TEXT NOT NULL,\n            supporting TEXT NOT NULL, counter TEXT NOT NULL, solved TEXT NOT NULL,\n            feasibility TEXT NOT NULL, reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "resource_leases",
+      "resource_leases",
+      "CREATE TABLE resource_leases (\n            name TEXT PRIMARY KEY, owner TEXT NOT NULL, lease_until TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "review_notes",
+      "review_notes",
+      "CREATE TABLE review_notes (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), category TEXT NOT NULL,\n            note TEXT NOT NULL, reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "review_packets",
+      "review_packets",
+      "CREATE TABLE review_packets (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            seed INTEGER NOT NULL, items TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "rubric_assessments",
+      "rubric_assessments",
+      "CREATE TABLE rubric_assessments (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), paper_id TEXT NOT NULL REFERENCES papers(id),\n            evidence_id TEXT NOT NULL REFERENCES evidence_values(id), answers TEXT NOT NULL,\n            reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "screening_decisions",
+      "screening_decisions",
+      "CREATE TABLE screening_decisions (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), stage TEXT NOT NULL,\n            label TEXT NOT NULL, reason TEXT NOT NULL, quote TEXT NOT NULL,\n            reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        , basis_v1_id TEXT REFERENCES screening_decisions(id), document_id TEXT REFERENCES documents(id), document_page INTEGER, near_rq TEXT, proposal_id TEXT REFERENCES screening_proposals(id))"
+    ],
+    [
+      "table",
+      "screening_inputs",
+      "screening_inputs",
+      "CREATE TABLE screening_inputs (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            paper_ids TEXT NOT NULL, run_ids TEXT NOT NULL, content_hash TEXT NOT NULL,\n            created_at TEXT NOT NULL\n        , paper_metadata TEXT NOT NULL DEFAULT '{}', is_exploratory INTEGER NOT NULL DEFAULT 0)"
+    ],
+    [
+      "table",
+      "screening_proposals",
+      "screening_proposals",
+      "CREATE TABLE screening_proposals (\n            id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES screening_runs(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), label TEXT NOT NULL,\n            reason TEXT NOT NULL, quote TEXT NOT NULL, details TEXT NOT NULL,\n            needs_review INTEGER NOT NULL, created_at TEXT NOT NULL,\n            UNIQUE(run_id, paper_id)\n        )"
+    ],
+    [
+      "table",
+      "screening_runs",
+      "screening_runs",
+      "CREATE TABLE screening_runs (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), mode TEXT NOT NULL,\n            model TEXT NOT NULL, model_digest TEXT NOT NULL, prompt_hash TEXT NOT NULL,\n            paper_ids TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL,\n            approved_by TEXT, approved_at TEXT\n        , input_id TEXT REFERENCES screening_inputs(id), pilot_run_id TEXT REFERENCES screening_runs(id), sampling_seed INTEGER, ollama_version TEXT, inference_options TEXT)"
+    ],
+    [
+      "table",
+      "search_authorizations",
+      "search_authorizations",
+      "CREATE TABLE search_authorizations (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), query TEXT NOT NULL,\n            purpose TEXT NOT NULL, reviewer TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "search_batches",
+      "search_batches",
+      "CREATE TABLE search_batches (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            query TEXT NOT NULL, cursor TEXT, total_reported INTEGER,\n            received INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL,\n            error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL\n        , scope TEXT NOT NULL DEFAULT 'official', source TEXT NOT NULL DEFAULT 'OpenAlex', executed_query TEXT, authorization_id TEXT REFERENCES search_authorizations(id))"
+    ],
+    [
+      "table",
+      "search_pages",
+      "search_pages",
+      "CREATE TABLE search_pages (\n            id TEXT PRIMARY KEY, batch_id TEXT NOT NULL REFERENCES search_batches(id),\n            cursor TEXT NOT NULL, next_cursor TEXT, run_id TEXT NOT NULL REFERENCES source_runs(id),\n            received INTEGER NOT NULL, UNIQUE(batch_id, cursor)\n        )"
+    ],
+    [
+      "table",
+      "snapshots",
+      "snapshots",
+      "CREATE TABLE snapshots (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            content TEXT NOT NULL, sha256 TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "snowball_runs",
+      "snowball_runs",
+      "CREATE TABLE snowball_runs (\n            id TEXT PRIMARY KEY, seed_id TEXT NOT NULL REFERENCES snowball_seeds(id),\n            direction TEXT NOT NULL, source_run_id TEXT REFERENCES source_runs(id),\n            filter TEXT NOT NULL, scanned INTEGER NOT NULL, added INTEGER NOT NULL,\n            status TEXT NOT NULL, created_at TEXT NOT NULL,\n            UNIQUE(seed_id, direction)\n        )"
+    ],
+    [
+      "table",
+      "snowball_seed_reviews",
+      "snowball_seed_reviews",
+      "CREATE TABLE snowball_seed_reviews (\n            id TEXT PRIMARY KEY, seed_id TEXT NOT NULL REFERENCES snowball_seeds(id),\n            previous_pico TEXT NOT NULL, current_pico TEXT NOT NULL, basis_v2_id TEXT NOT NULL REFERENCES screening_decisions(id),\n            reviewer TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "snowball_seeds",
+      "snowball_seeds",
+      "CREATE TABLE snowball_seeds (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), reviewer TEXT NOT NULL,\n            pico_matches TEXT NOT NULL, citations INTEGER, created_at TEXT NOT NULL\n        , basis_v2_id TEXT REFERENCES screening_decisions(id))"
+    ],
+    [
+      "table",
+      "source_errors",
+      "source_errors",
+      "CREATE TABLE source_errors (\n            id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES source_runs(id),\n            raw TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL,\n            reviewer TEXT, resolution TEXT, created_at TEXT NOT NULL, resolved_at TEXT\n        )"
+    ],
+    [
+      "table",
+      "source_integrity_reviews",
+      "source_integrity_reviews",
+      "CREATE TABLE source_integrity_reviews (\n            id TEXT PRIMARY KEY, source_run_id TEXT NOT NULL REFERENCES source_runs(id),\n            sha256 TEXT NOT NULL, reviewer TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "source_records",
+      "source_records",
+      "CREATE TABLE source_records (\n            id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES source_runs(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), raw TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "source_run_authorizations",
+      "source_run_authorizations",
+      "CREATE TABLE source_run_authorizations (\n            source_run_id TEXT PRIMARY KEY REFERENCES source_runs(id),\n            authorization_id TEXT NOT NULL REFERENCES search_authorizations(id)\n        )"
+    ],
+    [
+      "table",
+      "source_runs",
+      "source_runs",
+      "CREATE TABLE source_runs (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), source TEXT NOT NULL,\n            query TEXT NOT NULL, status TEXT NOT NULL, raw_path TEXT,\n            created_at TEXT NOT NULL, error TEXT\n        , scope TEXT NOT NULL DEFAULT 'official', raw_sha256 TEXT)"
+    ],
+    [
+      "table",
+      "stage_reviews",
+      "stage_reviews",
+      "CREATE TABLE stage_reviews (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            stage TEXT NOT NULL, status TEXT NOT NULL, actor TEXT NOT NULL,\n            note TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "synthesis_results",
+      "synthesis_results",
+      "CREATE TABLE synthesis_results (\n            run_id TEXT NOT NULL REFERENCES synthesis_runs(id), batch_index INTEGER NOT NULL,\n            raw_output TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(run_id,batch_index)\n        )"
+    ],
+    [
+      "table",
+      "synthesis_runs",
+      "synthesis_runs",
+      "CREATE TABLE synthesis_runs (\n            id TEXT PRIMARY KEY, snapshot_id TEXT NOT NULL REFERENCES snapshots(id),\n            project_id TEXT NOT NULL REFERENCES projects(id), protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            model TEXT NOT NULL, model_digest TEXT NOT NULL, batches TEXT NOT NULL,\n            status TEXT NOT NULL, created_at TEXT NOT NULL\n        , ollama_version TEXT, prompt_hash TEXT)"
+    ],
+    [
+      "table",
+      "synthesis_suggestions",
+      "synthesis_suggestions",
+      "CREATE TABLE synthesis_suggestions (\n            id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES synthesis_runs(id),\n            batch_index INTEGER NOT NULL, claim TEXT NOT NULL, supporting TEXT NOT NULL,\n            counter TEXT NOT NULL, gap_type TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "v2_page_results",
+      "v2_page_results",
+      "CREATE TABLE v2_page_results (\n            run_id TEXT NOT NULL REFERENCES v2_runs(id), task_key TEXT NOT NULL,\n            page INTEGER NOT NULL, assessment TEXT NOT NULL, raw_output TEXT NOT NULL,\n            created_at TEXT NOT NULL, PRIMARY KEY(run_id,task_key)\n        )"
+    ],
+    [
+      "table",
+      "v2_runs",
+      "v2_runs",
+      "CREATE TABLE v2_runs (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id), document_id TEXT NOT NULL REFERENCES documents(id),\n            basis_v1_id TEXT NOT NULL REFERENCES screening_decisions(id),\n            model TEXT NOT NULL, model_digest TEXT NOT NULL, tasks TEXT NOT NULL,\n            status TEXT NOT NULL, created_at TEXT NOT NULL\n        , ollama_version TEXT, prompt_hash TEXT)"
+    ]
+  ],
+  "expected_doi": "10.5555/compatibility.1",
+  "fixture_sha256": "f6e1ffce02c0c78d6194f7a3e596b2fff1e4e2966260e1b1e6a15b2894bd2704"
+}
