@@ -1,6 +1,6 @@
 # Tích hợp prototype chính thức vào SLR Engine
 
-Ngày: 05/12/2026 (Asia/Saigon). Trạng thái: đề xuất, chờ người dùng duyệt; chưa triển khai mã sản phẩm.
+Ngày: 05/12/2026 (Asia/Saigon). Trạng thái: người dùng đã duyệt trong hội thoại; chuyển sang lập kế hoạch triển khai. Chưa triển khai mã sản phẩm.
 
 Đã qua một lượt rà soát độc lập theo vai trò người lập kế hoạch triển khai; không còn câu hỏi quan trọng cần bổ sung trước khi người dùng duyệt.
 
