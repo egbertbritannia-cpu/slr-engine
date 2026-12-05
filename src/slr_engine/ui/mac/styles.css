@@ -77,3 +77,5 @@ header[data-testid=stHeader]{display:none;}
 .st-key-mac-content::-webkit-scrollbar-button:horizontal:increment:start,
 .st-key-mac-content::-webkit-scrollbar-button:horizontal:decrement:end{display:none!important;}
 .st-key-mac-window .st-key-mac-content::-webkit-scrollbar-thumb{background-image:repeating-linear-gradient(to bottom,#8b85af 0 1px,#e5e1f4 1px 2px);background-size:10px 14px;background-repeat:no-repeat;background-position:center;}
+/* Plain research/model output remains literal and uses the approved body face. */
+.st-key-mac-content [data-testid=stText],.st-key-mac-content [data-testid=stText] *{font-family:'FindersKeepers SLR',monospace;font-size:24px;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;}

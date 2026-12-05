@@ -53,3 +53,10 @@ def test_protocol_revisions_with_same_question_have_distinct_labels():
     ])
     assert options[0]['label']!=options[1]['label']
     assert 'a1111111' in options[0]['label'] and 'b2222222' in options[1]['label']
+
+
+def test_selecting_checked_project_preserves_revision():
+    current=WorkspaceContext('a','a2','02')
+    updated,consumed,create=apply_header_event(current,HeaderEvent('checked','project','a'),PROJECTS,None)
+    assert updated==current
+    assert consumed=='checked' and not create

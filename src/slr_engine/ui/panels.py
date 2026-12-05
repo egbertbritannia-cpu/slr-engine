@@ -39,7 +39,7 @@ def screening_form(db, project_id, revision, paper_id, stage):
     st.subheader(f"Quyết định {stage}")
     previous = latest_decision(db, paper_id, revision, stage)
     if previous:
-        st.write(f"Quyết định gần nhất: **{previous['label']}** — {previous['reason']}")
+        st.text(f"Quyết định gần nhất: {previous['label']} — {previous['reason']}")
         if stage == "V2" and not current_v2(db, paper_id, revision):
             render_note("Quyết định V2 cần xem lại vì V1 hoặc tài liệu đã thay đổi.", tone="warning")
         with st.expander("Lịch sử quyết định"):
@@ -75,7 +75,7 @@ def document_form(db, project_id, paper_id):
     try:
         open_pdf = resolve_open_pdf(db, project_id, paper_id)
         if open_pdf:
-            st.caption(f"Liên kết open access trong metadata: {open_pdf}")
+            st.text(f"Liên kết open access trong metadata: {open_pdf}")
             if st.button("Tải PDF open access"):
                 try:
                     fetch_oa_with_fallback(db, project_id, paper_id, email=contact_email)
@@ -284,7 +284,7 @@ def bulk_extraction_panel(db, project_id, revision, papers):
                                           f"{row[5]} · lượt {row[1]} · đoạn {row[2]}"
                                           for row in invalid_outputs if row[0] == key))
             invalid = next(row for row in invalid_outputs if row[0] == invalid_id)
-            st.caption(invalid[4])
+            st.text(invalid[4])
             st.text_area("Đầu ra nguyên gốc", value=invalid[3], disabled=True, key=f"invalid_extraction_{invalid_id}")
         included = [paper for paper in papers if (current_v2(db, paper["id"], revision) or {}).get("label") == "INCLUDE"]
         if not included:
@@ -781,12 +781,12 @@ def synthesis_panel(db, project_id, revision):
                     left, right = st.columns(2)
                     left.text(read_passage(db, project_id, edge[3])["text"])
                     right.text(read_passage(db, project_id, edge[4])["text"])
-                    st.write(f"{edge[1]} · {edge[2]} · {edge[5]}")
+                    st.text(f"{edge[1]} · {edge[2]} · {edge[5]}")
                     # Submit the reviewer and decision atomically. A selectbox
                     # rerun must not race a subsequent save and persist the old choice.
-                    with st.form(f"graph-review-{edge_id}"):
+                    with st.form(f"graph-review-{edge_id}", enter_to_submit=False):
                         edge_actor = st.text_input("Người duyệt quan hệ")
-                        edge_decision = st.selectbox("Quyết định quan hệ", ["approved", "rejected", "revoked"],
+                        edge_decision = st.radio("Quyết định quan hệ", ["approved", "rejected", "revoked"], horizontal=True,
                                                      format_func=lambda value: {
                                                          "approved": "Duyệt", "rejected": "Từ chối",
                                                          "revoked": "Thu hồi"}[value])
@@ -845,12 +845,12 @@ def synthesis_panel(db, project_id, revision):
                     rag_result = json.loads(next(row[2] for row in rag_runs if row[0] == chosen_trace))
                     st.json(rag_result)
                     for index, claim in enumerate(rag_result.get("claims", [])):
-                        st.write(claim["text"])
+                        st.text(claim["text"])
                         for citation_index, citation in enumerate(claim["citations"]):
                             from slr_engine.ai.retrieval import read_passage
                             passage = read_passage(db, project_id, citation["passage_id"])
                             st.caption(f"Bài {passage['paper_id']} · trang {passage['page']}")
-                            st.markdown("> " + citation["quote"])
+                            st.text("> " + citation["quote"])
                             original = db.connection.execute(
                                 "SELECT path,sha256 FROM documents WHERE id=? AND paper_id=?",
                                 (passage["document_id"], passage["paper_id"]),

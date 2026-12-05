@@ -13,6 +13,9 @@ from tests.support.processes import available_port, start_test_app
 
 
 def test_classic_rag_worker_returns_reviewable_citations(page, study, fake_services, monkeypatch, isolated_data_dir):
+    external=[]
+    page.route('https://example.invalid/**',lambda route:(external.append(route.request.url),route.abort()))
+    claim_text='**Synthetic benchmark recall is 0.8.** ![external](https://example.invalid/rag.png)'
     db, project, revision, _ = study
     paper, document = included_paper(study)
     evidence = save_evidence(db, project, revision, paper, "Metric", "Recall",
@@ -29,7 +32,7 @@ def test_classic_rag_worker_returns_reviewable_citations(page, study, fake_servi
     fake_services.enqueue("GET", "/api/tags", *([tags] * 20))
     fake_services.enqueue("GET", "/api/version", *([{"json": {"version": "runtime"}}] * 20))
     fake_services.enqueue("POST", "/api/embed", {"json": {"embeddings": [[1.0]]}})
-    answer = {"claims": [{"text": "Synthetic benchmark recall is 0.8.", "citations": [
+    answer = {"claims": [{"text": claim_text, "citations": [
         {"passage_id": passage, "evidence_id": evidence, "quote": QUOTE}]}]}
     fake_services.enqueue("POST", "/api/generate",
         {"json": {"response": '{"score":3}'}}, {"json": {"response": json.dumps(answer)}})
@@ -68,6 +71,8 @@ def test_classic_rag_worker_returns_reviewable_citations(page, study, fake_servi
         page.get_by_text("Gợi ý tổng hợp và truy vấn phản chứng", exact=True).click()
         page.get_by_text("Quan hệ bằng chứng và câu trả lời AI", exact=True).click()
         expect(page.get_by_role("button", name="Mở PDF nguồn", exact=True)).to_be_visible(timeout=30000)
+        expect(page.get_by_text(claim_text,exact=True)).to_be_visible()
+        assert not external
         page.get_by_role("button", name="Xem trang dẫn chứng", exact=True).click()
         assert page.locator("[data-testid=stException]").count() == 0
         expect(page.get_by_text("Trang 1", exact=True)).to_be_visible(timeout=30000)
@@ -88,6 +93,9 @@ def test_classic_rag_worker_returns_reviewable_citations(page, study, fake_servi
 
 
 def test_classic_graph_propose_approve_revoke(page, study, fake_services, monkeypatch, isolated_data_dir):
+    external=[]
+    page.route('https://example.invalid/**',lambda route:(external.append(route.request.url),route.abort()))
+    explanation='**Synthetic recall measurements** ![external](https://example.invalid/leak.png)'
     db, project, revision, _ = study
     paper, document = included_paper(study)
     save_evidence(db, project, revision, paper, "Metric", "Recall",
@@ -105,7 +113,7 @@ def test_classic_graph_propose_approve_revoke(page, study, fake_services, monkey
     fake_services.enqueue("GET", "/api/tags", *([tags] * 20))
     fake_services.enqueue("GET", "/api/version", *([{"json": {"version": "runtime"}}] * 20))
     fake_services.enqueue("POST", "/api/generate", {"json": {
-        "response": '{"relation":"same_method","explanation":"Synthetic recall measurements"}'}})
+        "response": json.dumps({"relation":"same_method","explanation":explanation})}})
     app = start_test_app(isolated_data_dir, available_port(), {
         "SLR_OLLAMA_BASE_URL": fake_services.url, "SLR_OPENALEX_BASE_URL": fake_services.url})
     def open_graph():
@@ -130,26 +138,30 @@ def test_classic_graph_propose_approve_revoke(page, study, fake_services, monkey
         open_graph()
         page.get_by_label("Người duyệt quan hệ", exact=True).fill("fixture-primary")
         page.get_by_role("button", name="Lưu quyết định quan hệ", exact=True).click()
-        expect(page.get_by_text("same_method · Synthetic recall measurements · approved", exact=True)).to_be_visible(timeout=30000)
+        expect(page.get_by_text(f"same_method · {explanation} · approved", exact=True)).to_be_visible(timeout=30000)
+        assert not external
         expect(page.get_by_role("button", name="Stop", exact=True)).to_be_hidden(timeout=30000)
         expect(page.locator('[data-stale="true"]')).to_have_count(0,timeout=30000)
-        decision = page.get_by_label("Quyết định quan hệ", exact=True)
+        decision = page.get_by_role("radiogroup",name="Quyết định quan hệ",exact=True)
         decision.scroll_into_view_if_needed()
         expect(decision).to_be_in_viewport()
-        decision.fill("Thu hồi")
-        expect(page.get_by_role("option", name="Thu hồi", exact=True)).to_be_visible()
-        decision.press("ArrowDown")
-        decision.press("Enter")
-        expect(decision).to_have_value("Thu hồi", timeout=10000)
+        decision.get_by_text('Thu hồi',exact=True).click()
+        expect(decision.get_by_role('radio',name='Thu hồi',exact=True)).to_be_checked()
         expect(page.get_by_role("button", name="Stop", exact=True)).to_be_hidden(timeout=30000)
         page.get_by_role("button", name="Lưu quyết định quan hệ", exact=True).click()
-        expect(page.get_by_text("same_method · Synthetic recall measurements · revoked", exact=True)).to_be_visible(timeout=30000)
+        expect(page.get_by_text(f"same_method · {explanation} · revoked", exact=True)).to_be_visible(timeout=30000)
         with open_store(isolated_data_dir) as check:
             decisions = check.connection.execute("SELECT decision FROM ai_graph_reviews WHERE edge_id=? ORDER BY rowid", edge).fetchall()
         assert decisions == [("approved",), ("revoked",)]
         page.get_by_text("Sửa loại quan hệ",exact=True).click()
         page.get_by_label("Người duyệt quan hệ",exact=True).fill("fixture-revision-reviewer")
         page.get_by_label("Lý do sửa quan hệ",exact=True).fill("Human revision with reviewed evidence")
+        with open_store(isolated_data_dir) as check:
+            before=check.connection.execute("SELECT COUNT(*) FROM ai_graph_reviews").fetchone()[0]
+        page.get_by_label("Lý do sửa quan hệ",exact=True).press('Enter')
+        page.wait_for_timeout(1000)  # negative assertion: Enter must not send either action
+        with open_store(isolated_data_dir) as check:
+            assert check.connection.execute("SELECT COUNT(*) FROM ai_graph_reviews").fetchone()[0]==before
         page.get_by_role("button",name="Lưu và duyệt quan hệ đã sửa",exact=True).click()
         expect(page.get_by_text("supports · Human revision with reviewed evidence · approved",exact=True)).to_be_visible(timeout=30000)
         with open_store(isolated_data_dir) as check:

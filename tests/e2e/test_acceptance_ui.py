@@ -24,7 +24,7 @@ def seeded_app_url(isolated_data_dir, fake_services):
         revision = save_draft(db, project, content)
         approve_protocol(db, revision, "synthetic")
         import_records(db, project, revision, "synthetic",
-                       [{"title": "Synthetic paper", "abstract": "Synthetic evidence", "doi": "10.5555/ui.1"}],
+                       [{"title": "Synthetic paper", "abstract": "Synthetic evidence **untrusted** ![external](https://example.invalid/abstract.png)", "doi": "10.5555/ui.1"}],
                        raw=b"synthetic")
     app = start_test_app(isolated_data_dir, available_port(), {
         "SLR_OLLAMA_BASE_URL": fake_services.url,
@@ -74,16 +74,23 @@ def test_navigation_shows_each_stage_without_application_exception(page, seeded_
 
 
 def test_review_pdf_evidence_and_draft_download(page, seeded_app_url, tmp_path, isolated_data_dir):
+    external=[]
+    reason='**Synthetic inclusion** ![external](https://example.invalid/leak.png)'
+    page.route('https://example.invalid/**',lambda route:(external.append(route.request.url),route.abort()))
     page.goto(seeded_app_url, wait_until="domcontentloaded")
     sidebar = page.get_by_role("navigation", name="Giai đoạn nghiên cứu")
     expect(page.get_by_role("heading", name="Quy trình nghiên cứu")).to_be_visible(timeout=120000)
     sidebar.get_by_role("button", name="Sàng lọc V1", exact=True).click()
     expect(page.get_by_role("heading", name="Quyết định V1")).to_be_visible(timeout=30000)
-    page.get_by_label("Lý do và tiêu chí").fill("Synthetic inclusion")
+    expect(page.get_by_text('Synthetic evidence **untrusted** ![external](https://example.invalid/abstract.png)',exact=True)).to_be_visible()
+    page.get_by_label("Lý do và tiêu chí").fill(reason)
     page.get_by_label("Đoạn dẫn nguyên văn").fill("Synthetic evidence")
     page.get_by_label("Người duyệt", exact=True).fill("synthetic-reviewer")
     page.get_by_role("button", name="Lưu quyết định").click()
     expect(page.get_by_text("Quyết định gần nhất:", exact=False)).to_be_visible(timeout=30000)
+    expect(page.get_by_text('Quyết định gần nhất: INCLUDE — '+reason,exact=True)).to_be_visible()
+    assert 'FindersKeepers SLR' in page.get_by_text('Quyết định gần nhất: INCLUDE — '+reason,exact=True).evaluate('(e)=>getComputedStyle(e).fontFamily')
+    assert not external
 
     sidebar.get_by_role("button", name="Toàn văn V2", exact=True).click()
     expect(page.get_by_role("heading", name="Toàn văn", exact=True)).to_be_visible(timeout=30000)

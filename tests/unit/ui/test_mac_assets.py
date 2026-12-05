@@ -27,3 +27,13 @@ def test_mac_copy_is_escaped():
         shell.render_note("text", tone="invalid")
     with pytest.raises(ValueError):
         shell.render_screen_heading("text", pattern="invalid", help_text="help")
+
+
+def test_stored_screening_reason_is_rendered_literally():
+    from slr_engine.ui import panels
+    from unittest.mock import MagicMock
+    reason='**Model output** ![external](https://example.invalid/leak.png)'
+    fake_st=MagicMock();fake_st.form_submit_button.return_value=False
+    with patch.object(panels,'st',fake_st),patch.object(panels,'latest_decision',return_value={'label':'INCLUDE','reason':reason}),patch.object(panels,'decision_history',return_value=[]):
+        panels.screening_form(None,'project','protocol','paper','V1')
+    fake_st.text.assert_called_once_with('Quyết định gần nhất: INCLUDE — '+reason)

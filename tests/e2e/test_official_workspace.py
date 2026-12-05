@@ -87,15 +87,36 @@ def test_context_switch_does_not_reuse_other_project_inputs(page, two_projects):
     page.goto(two_projects)
     expect(header(page)).to_be_visible(timeout=45000)
     pick_project(page,'Dự án A')
+    header(page).get_by_role('button',name='Protocol:',exact=False).click()
+    header(page).get_by_role('menuitemradio',name='Dự án A RQ hai',exact=False).click()
     nav=page.get_by_role('navigation',name='Giai đoạn nghiên cứu')
     nav.get_by_role('button',name='Protocol',exact=True).click()
     question=page.get_by_label('Câu hỏi nghiên cứu',exact=True)
     expect(question).to_be_visible(timeout=30000)
     question.fill('Nội dung chỉ thuộc dự án A')
+    pick_project(page,'Dự án A')
+    expect(header(page).get_by_role('button',name='Protocol:',exact=False)).to_contain_text('RQ hai')
+    expect(question).to_have_value('Nội dung chỉ thuộc dự án A')
     pick_project(page,'Dự án B')
     expect(question).to_have_count(1,timeout=30000)
     expect(question).not_to_have_value('Nội dung chỉ thuộc dự án A')
     expect(nav.get_by_role('button',name='Protocol',exact=True)).to_have_attribute('aria-current','page')
+
+
+def test_protocol_switch_hides_previous_prepared_download(page,two_projects):
+    page.goto(two_projects);expect(header(page)).to_be_visible(timeout=45000)
+    pick_project(page,'Dự án A')
+    trigger=header(page).get_by_role('button',name='Protocol:',exact=False)
+    trigger.click();header(page).get_by_role('menuitemradio',name='Dự án A RQ một',exact=False).click()
+    page.get_by_role('navigation',name='Giai đoạn nghiên cứu').get_by_role('button',name='Xuất hồ sơ',exact=True).click()
+    page.get_by_role('button',name='Tạo snapshot',exact=True).click()
+    page.get_by_role('button',name='Chuẩn bị hồ sơ',exact=True).click()
+    expect(page.get_by_role('button',name='Tải hồ sơ',exact=True)).to_be_visible(timeout=30000)
+    trigger.click();header(page).get_by_role('menuitemradio',name='Dự án A RQ hai',exact=False).click()
+    expect(trigger).to_contain_text('RQ hai')
+    page.get_by_role('button',name='Tạo snapshot',exact=True).click()
+    expect(page.get_by_role('button',name='Chuẩn bị hồ sơ',exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_role('button',name='Tải hồ sơ',exact=True)).to_have_count(0)
 
 
 def test_all_official_screens_render_live_state(page, seeded_app_url):

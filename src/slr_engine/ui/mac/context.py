@@ -42,7 +42,8 @@ def apply_header_event(current: WorkspaceContext, event: HeaderEvent, project_pr
     if event.action == "project":
         if event.value not in project_protocols:
             raise ValueError("Dự án không còn khả dụng.")
-        current = resolve_context(project_protocols, replace(current, project_id=event.value, protocol_id=None))
+        if event.value != current.project_id:
+            current = resolve_context(project_protocols, replace(current, project_id=event.value, protocol_id=None))
     elif event.action == "protocol":
         if event.value not in project_protocols.get(current.project_id, []):
             raise ValueError("Protocol không thuộc dự án hoặc chưa được duyệt.")

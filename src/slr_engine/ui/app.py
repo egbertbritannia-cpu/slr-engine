@@ -512,8 +512,8 @@ def render_stage(db, project_id, revision, page, approved, protocols):
         paper_id = st.selectbox("Paper", paper_choices,
                                 format_func=lambda key: paper_lookup[key]["title"])
         paper = paper_lookup[paper_id]
-        st.caption(f"Năm: {paper['year'] or '—'}  ·  DOI: {paper['doi'] or '—'}")
-        st.write(paper["abstract"] or "Chưa có abstract.")
+        st.text(f"Năm: {paper['year'] or '—'}  ·  DOI: {paper['doi'] or '—'}")
+        st.text(paper["abstract"] or "Chưa có abstract.")
         if page == "Sàng lọc V1":
             screening_form(db, project_id, revision, paper_id, "V1")
         elif page == "Toàn văn V2":
@@ -691,7 +691,7 @@ def render_stage(db, project_id, revision, page, approved, protocols):
                 render_note(f'Còn {len(state["problems"])} điều kiện chưa đạt. Xem chi tiết trước khi xuất hồ sơ chính thức.', tone="warning")
                 with st.expander("Các điều kiện cần xử lý"):
                     for problem in state["problems"]:
-                        st.write("• " + problem)
+                        st.text("• " + problem)
             kind = st.selectbox("Loại hồ sơ", ["draft", "official"],
                                 format_func=lambda value: "Bản nháp" if value == "draft" else "Chính thức")
             if st.button("Chuẩn bị hồ sơ"):
