@@ -28,6 +28,7 @@ from slr_engine.ui.protocol_inputs import lines, parse_fields, parse_source_quer
 from slr_engine.ui.mac.shell import mac_panel, workspace_columns, render_screen_heading, render_note
 from slr_engine.ui.mac.context import WorkspaceContext, apply_header_event, resolve_context
 from slr_engine.ui.mac.header import render_header
+from slr_engine.ui.mac.screens import get_screen
 from slr_engine.ui.mac.theme import load_mac_theme
 from slr_engine.ui.mac.components import render_navigation
 
@@ -103,7 +104,8 @@ def main():
             set_workspace(WorkspaceContext(project_id, revision, f"{STAGE_NAMES.index(page)+1:02}"))
             st.rerun()
         with content:
-            st.caption(choices[project_id].title)
+            screen = get_screen(page)
+            render_screen_heading(screen.title, pattern=screen.pattern, help_text=screen.help_text)
             render_stage(db, project_id, revision, page, approved, protocols)
 
 
@@ -112,7 +114,7 @@ def render_stage(db, project_id, revision, page, approved, protocols):
         st.subheader("Quy trình nghiên cứu")
         st.write("Protocol → Tìm kiếm → V1 → V2 → Trích dẫn → Bằng chứng → Kiểm chéo → Tổng hợp")
         if not revision:
-            st.info("Duyệt protocol để xem tiến độ các bước của nghiên cứu.")
+            render_note("Duyệt protocol để xem tiến độ các bước của nghiên cứu.", tone="info")
         else:
             overview = project_overview(db, project_id, revision)
             cols = st.columns(4)
@@ -129,6 +131,9 @@ def render_stage(db, project_id, revision, page, approved, protocols):
             labels = {"protocol": "Protocol", "discovery": "Tìm kiếm", "v1": "Sàng lọc V1", "v2": "Toàn văn V2",
                       "snowball": "Snowballing", "evidence": "Bằng chứng", "crosscheck": "Kiểm chéo",
                       "quality": "Chất lượng", "synthesis": "Tổng hợp"}
+            stale = [labels[stage] for stage, changed in overview["review_stale"].items() if changed]
+            if stale:
+                render_note("Cần xem lại: " + ", ".join(stale) + ". Đầu vào đã thay đổi sau lần xác nhận trước.", tone="warning")
             statuses = {"approved": "Đã xác nhận", "reviewing": "Đang kiểm tra", "needs_changes": "Cần điều chỉnh"}
             st.dataframe([{"Giai đoạn": labels[stage],
                            "Kiểm định": ("Cần xem lại" if overview["review_stale"].get(stage) else
@@ -232,21 +237,25 @@ def render_stage(db, project_id, revision, page, approved, protocols):
         profile = st.selectbox("Mẫu", ["Tùy chỉnh", "SWT302 W7"], key=protocol_key("profile"))
         with st.form("protocol"):
             st.caption("Làm độc lập: chọn Tùy chỉnh và ghi rõ cách kiểm chéo; SWT302 giữ các điều kiện của môn học.")
-            rq = st.text_area("Câu hỏi nghiên cứu", key=protocol_key("rq"))
-            initial_gap = st.text_area("Khoảng trống dự kiến ban đầu", key=protocol_key("initial_gap"))
-            p = st.text_input("P — đối tượng hoặc bối cảnh", key=protocol_key("p"))
-            i = st.text_input("I — phương pháp hoặc can thiệp", key=protocol_key("i"))
-            c = st.text_input("C — đối chứng", key=protocol_key("c"))
-            o = st.text_input("O — kết quả", key=protocol_key("o"))
-            sources = st.text_area("Nguồn tìm kiếm, mỗi dòng một nguồn", value="OpenAlex", key=protocol_key("sources"))
-            query = st.text_area("Chuỗi tìm kiếm", key=protocol_key("search_string"))
+            question_cols = st.columns(2)
+            rq = question_cols[0].text_area("Câu hỏi nghiên cứu", key=protocol_key("rq"))
+            initial_gap = question_cols[1].text_area("Khoảng trống dự kiến ban đầu", key=protocol_key("initial_gap"))
+            pico_cols = st.columns(4)
+            p = pico_cols[0].text_input("P — đối tượng hoặc bối cảnh", key=protocol_key("p"))
+            i = pico_cols[1].text_input("I — phương pháp hoặc can thiệp", key=protocol_key("i"))
+            c = pico_cols[2].text_input("C — đối chứng", key=protocol_key("c"))
+            o = pico_cols[3].text_input("O — kết quả", key=protocol_key("o"))
+            search_cols = st.columns(2)
+            sources = search_cols[0].text_area("Nguồn tìm kiếm, mỗi dòng một nguồn", value="OpenAlex", key=protocol_key("sources"))
+            query = search_cols[1].text_area("Chuỗi tìm kiếm", key=protocol_key("search_string"))
             source_queries = st.text_area("Truy vấn riêng theo nguồn, mỗi dòng Nguồn | Truy vấn",
                 help="Để trống nếu dùng chung chuỗi tìm kiếm. Tên OpenAlex được dùng cho tìm kiếm trực tiếp.",
                 key=protocol_key("source_queries"))
             min_year = st.text_input("Năm xuất bản bắt đầu, nếu có", help="Áp dụng làm bộ lọc cho tìm kiếm OpenAlex; với nguồn nhập ngoài, cần tự áp dụng và ghi trong nhật ký nguồn.", key=protocol_key("min_year"))
             end_date = st.date_input("Ngày dừng tìm kiếm", key=protocol_key("end_date"))
-            inclusion = st.text_area("Tiêu chí chọn, mỗi dòng một tiêu chí", key=protocol_key("inclusion"))
-            exclusion = st.text_area("Tiêu chí loại, mỗi dòng một tiêu chí", key=protocol_key("exclusion"))
+            criteria_cols = st.columns(2)
+            inclusion = criteria_cols[0].text_area("Tiêu chí chọn, mỗi dòng một tiêu chí", key=protocol_key("inclusion"))
+            exclusion = criteria_cols[1].text_area("Tiêu chí loại, mỗi dòng một tiêu chí", key=protocol_key("exclusion"))
             branches = st.text_area("Nhánh đủ điều kiện, mỗi dòng là một điều kiện đầy đủ",
                                     help="Một nhánh phù hợp có thể giữ bài. Các tiêu chí loại được xét riêng.",
                                     key=protocol_key("branches"))
@@ -350,11 +359,11 @@ def render_stage(db, project_id, revision, page, approved, protocols):
                 except ValueError as exc:
                     st.error(str(exc))
     elif not revision:
-        st.warning("Hãy duyệt protocol trước khi tiếp tục.")
+        render_note("Hãy duyệt protocol trước khi tiếp tục.", tone="warning")
     elif page == "Tìm và nhập bài":
         st.subheader("Tìm trên OpenAlex")
         if not os.environ.get("OPENALEX_API_KEY"):
-            st.info("Chưa cấu hình OPENALEX_API_KEY. Truy xuất cursor sau trang đầu cần khóa OpenAlex.")
+            render_note("Chưa cấu hình OPENALEX_API_KEY. Truy xuất cursor sau trang đầu cần khóa OpenAlex.", tone="info")
         active_protocol = next(item["content"] for item in approved if item["id"] == revision)
         default_query = ((active_protocol.get("source_queries") or {}).get("OpenAlex")
                          or active_protocol.get("search_string") or "")
@@ -421,7 +430,7 @@ def render_stage(db, project_id, revision, page, approved, protocols):
                 if import_purpose == "counter":
                     authorize_imported_search(db, project_id, revision, result["run_id"], purpose="counter",
                                               reviewer=import_reviewer, reason=import_reason)
-                st.success(f"Đã nhận {result['received']} bản ghi, tạo {result['created']} bài, gộp {result['duplicates']} bản trùng.")
+                render_note(f"Đã nhận {result['received']} bản ghi, tạo {result['created']} bài, gộp {result['duplicates']} bản trùng.", tone="success")
             except Exception as exc:
                 st.error(str(exc))
         st.dataframe(list_papers(db, project_id, revision, include_exploratory=True), hide_index=True, use_container_width=True)
@@ -483,7 +492,7 @@ def render_stage(db, project_id, revision, page, approved, protocols):
             if pilot_papers:
                 automation_panel(db, project_id, revision, pilot_papers)
         if not papers:
-            st.info("Chưa có paper từ nguồn chính thức của protocol này. Có thể dùng nguồn thăm dò cho pilot.")
+            render_note("Chưa có paper từ nguồn chính thức của protocol này. Có thể dùng nguồn thăm dò cho pilot.", tone="info")
             return
         paper_lookup = {paper["id"]: paper for paper in papers}
         paper_choices = list(paper_lookup)
@@ -499,7 +508,7 @@ def render_stage(db, project_id, revision, page, approved, protocols):
                     paper_choices = [paper_id for paper_id in prioritized if paper_id in paper_lookup]
                     paper_choices += [paper_id for paper_id in paper_lookup if paper_id not in set(paper_choices)]
                 except ImportError:
-                    st.warning("Cần cài scikit-learn để sắp xếp theo active learning.")
+                    render_note("Cần cài scikit-learn để sắp xếp theo active learning.", tone="warning")
         paper_id = st.selectbox("Paper", paper_choices,
                                 format_func=lambda key: paper_lookup[key]["title"])
         paper = paper_lookup[paper_id]
@@ -536,7 +545,7 @@ def render_stage(db, project_id, revision, page, approved, protocols):
         if st.button("Nhập kết quả kiểm chéo", disabled=not reviewed or not packet_id):
             try:
                 count = import_v1_reviews(db, packet_id.strip(), reviewed.getvalue())
-                st.success(f"Đã nhập {count} quyết định kiểm chéo.")
+                render_note(f"Đã nhập {count} quyết định kiểm chéo.", tone="success")
             except (ValueError, UnicodeError) as exc:
                 st.error(str(exc))
         crosscheck_panel(db, project_id, revision)
@@ -678,9 +687,11 @@ def render_stage(db, project_id, revision, page, approved, protocols):
             snapshot = get_snapshot(db, snapshot_id)
             state = readiness(snapshot["content"])
             st.write("Trạng thái:", "Đủ điều kiện" if state["ready"] else "Còn nội dung cần xử lý")
-            for problem in state["problems"]:
-                st.warning(problem)
-            st.json({"prisma": state["prisma"], "quality": state["gates"], "crosscheck": state["crosscheck"]})
+            if state["problems"]:
+                render_note(f'Còn {len(state["problems"])} điều kiện chưa đạt. Xem chi tiết trước khi xuất hồ sơ chính thức.', tone="warning")
+                with st.expander("Các điều kiện cần xử lý"):
+                    for problem in state["problems"]:
+                        st.write("• " + problem)
             kind = st.selectbox("Loại hồ sơ", ["draft", "official"],
                                 format_func=lambda value: "Bản nháp" if value == "draft" else "Chính thức")
             if st.button("Chuẩn bị hồ sơ"):
@@ -691,6 +702,8 @@ def render_stage(db, project_id, revision, page, approved, protocols):
             prepared = st.session_state.get("export")
             if prepared and prepared[0] == snapshot_id and prepared[1] == kind:
                 st.download_button("Tải hồ sơ", prepared[2], file_name=f"slr-{kind}.zip", mime="application/zip")
+            with st.expander("Dữ liệu PRISMA, chất lượng và kiểm chéo"):
+                st.json({"prisma": state["prisma"], "quality": state["gates"], "crosscheck": state["crosscheck"]}, expanded=False)
 
 
 

@@ -41,7 +41,7 @@
 .st-key-mac-window{position:fixed;inset:28px;height:calc(100dvh - 56px);padding:0;overflow:visible;}
 .st-key-mac-stage-sidebar{height:calc(100dvh - 94px)!important;background:#f3f3f3;border-right:1px solid #111;padding:16px 12px;overflow:auto;}
 .st-key-mac-content{height:calc(100dvh - 94px)!important;padding:24px 28px;background:#fff;overflow:auto;}
-.st-key-mac-window [data-testid=stHorizontalBlock]{gap:0;}
+.st-key-mac-window > [data-testid=stHorizontalBlock]{gap:0;}
 .st-key-mac-window [data-testid=stColumn]{min-width:0;}
 header[data-testid=stHeader]{display:none;}
 .st-key-mac-window [data-testid=stMetricValue]{font-family:'ChiKareGo2 SLR',monospace;font-size:28px;}
@@ -51,3 +51,29 @@ header[data-testid=stHeader]{display:none;}
 .st-key-mac-content,.st-key-mac-stage-sidebar{min-height:0!important;max-height:calc(100dvh - 94px)!important;flex:0 0 auto!important;}
 @media(max-width:1050px){.st-key-mac-content,.st-key-mac-stage-sidebar{max-height:calc(100dvh - 62px)!important;}}
 .st-key-mac-menu{position:relative;z-index:100;overflow:visible;flex:0 0 36px;min-height:36px;max-height:36px;}
+.st-key-mac-stage-sidebar{justify-content:space-between;}
+.st-key-mac-stage-sidebar [data-testid=stCaptionContainer]:before{content:'';display:block;height:12px;margin-bottom:14px;border:1px solid #7b7793;background:repeating-conic-gradient(#8982b3 0% 25%,#bdb8dc 0% 50%) 0/4px 4px;}
+.st-key-mac-content h2{display:flex;align-items:center;gap:12px;}
+.st-key-mac-content h2:after{content:'';flex:1;min-width:20px;height:12px;background:repeating-linear-gradient(to bottom,#777 0 1px,transparent 1px 3px);}
+.st-key-mac-content [data-testid=stForm]{border:1px solid #111;border-radius:0;}
+*::-webkit-scrollbar-button:horizontal:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8L8 2V5H14V11H8V14Z' fill='%23b6b1d2' stroke='%236c6599'/%3E%3C/svg%3E");}
+*::-webkit-scrollbar-button:horizontal:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 5H8V2L14 8L8 14V11H2Z' fill='%23b6b1d2' stroke='%236c6599'/%3E%3C/svg%3E");}
+.st-key-mac-content,.st-key-mac-stage-sidebar{scrollbar-width:auto!important;scrollbar-color:auto!important;}
+.st-key-mac-window .st-key-mac-content::-webkit-scrollbar{width:22px!important;height:22px!important;}
+.st-key-mac-window .st-key-mac-content::-webkit-scrollbar-track{background:repeating-conic-gradient(#777 0% 25%,#ddd 0% 50%) 0/3px 3px;border:1px solid #222;}
+.st-key-mac-window .st-key-mac-content::-webkit-scrollbar-thumb{background:#c6c2df;border:1px solid #555;box-shadow:inset 1px 1px #fff,inset -1px -1px #8d87ad;}
+.st-key-mac-window .st-key-mac-content::-webkit-scrollbar-button:single-button{display:block;background-color:#eee;border:1px solid #555;width:22px;height:22px;}
+/* Keep the fixed-size workspace in normal flow so native popover anchors
+   use the same coordinate system as their portals. Content alone scrolls. */
+[data-testid=stMainBlockContainer]{padding:28px 0!important;max-width:none!important;}
+.st-key-mac-window{position:relative;inset:auto;margin:0 auto;}
+.st-key-mac-content h3{display:flex;align-items:center;gap:12px;}
+.st-key-mac-content h3:after{content:'';flex:1;min-width:20px;height:12px;background:repeating-linear-gradient(to bottom,#777 0 1px,transparent 1px 3px);}
+@media(max-width:1050px){[data-testid=stMainBlockContainer]{padding:12px 0!important}.st-key-mac-window{inset:auto;}}
+.st-key-mac-window{height:calc(100dvh - 56px)!important;min-height:calc(100dvh - 56px)!important;max-height:calc(100dvh - 56px)!important;flex:none!important;}
+@media(max-width:1050px){.st-key-mac-window{height:calc(100dvh - 24px)!important;min-height:calc(100dvh - 24px)!important;max-height:calc(100dvh - 24px)!important;}}
+.st-key-mac-content::-webkit-scrollbar-button:vertical:increment:start,
+.st-key-mac-content::-webkit-scrollbar-button:vertical:decrement:end,
+.st-key-mac-content::-webkit-scrollbar-button:horizontal:increment:start,
+.st-key-mac-content::-webkit-scrollbar-button:horizontal:decrement:end{display:none!important;}
+.st-key-mac-window .st-key-mac-content::-webkit-scrollbar-thumb{background-image:repeating-linear-gradient(to bottom,#8b85af 0 1px,#e5e1f4 1px 2px);background-size:10px 14px;background-repeat:no-repeat;background-position:center;}

@@ -4,6 +4,7 @@ import json
 import random
 
 import streamlit as st
+from slr_engine.ui.mac.shell import render_note
 
 from slr_engine.workflows.screening.crosscheck import (
     create_evidence_packet, import_evidence_packet,
@@ -40,7 +41,7 @@ def screening_form(db, project_id, revision, paper_id, stage):
     if previous:
         st.write(f"Quyết định gần nhất: **{previous['label']}** — {previous['reason']}")
         if stage == "V2" and not current_v2(db, paper_id, revision):
-            st.warning("Quyết định V2 cần xem lại vì V1 hoặc tài liệu đã thay đổi.")
+            render_note("Quyết định V2 cần xem lại vì V1 hoặc tài liệu đã thay đổi.", tone="warning")
         with st.expander("Lịch sử quyết định"):
             st.dataframe(decision_history(db, paper_id, revision, stage), hide_index=True, use_container_width=True)
     with st.form(f"screen-{stage}"):
@@ -100,13 +101,13 @@ def document_form(db, project_id, paper_id):
                 try:
                     from slr_engine.ai.retrieval import queue_document_index
                     queue_document_index(db, project_id, document["id"], embedding_model)
-                    st.success("Đã đưa PDF vào hàng đợi. Xem tiến độ ở mục Tác vụ.")
+                    render_note("Đã đưa PDF vào hàng đợi. Xem tiến độ ở mục Tác vụ.", tone="success")
                 except Exception as exc:
                     st.error(str(exc))
         if document["transcription"]:
-            st.warning("Bản văn bản này có trang do người dùng nhập và xác nhận; cần đối chiếu với PDF gốc.")
+            render_note("Bản văn bản này có trang do người dùng nhập và xác nhận; cần đối chiếu với PDF gốc.", tone="warning")
             if not document["transcription"]["page_count_verified"]:
-                st.warning("Bộ đọc không xác định được tổng số trang PDF; số trang do người dùng cung cấp.")
+                render_note("Bộ đọc không xác định được tổng số trang PDF; số trang do người dùng cung cấp.", tone="warning")
         if document["integrity"] == "verified":
             from pathlib import Path
             st.download_button("Mở PDF đã lưu", Path(document["path"]).read_bytes(),
@@ -114,7 +115,7 @@ def document_form(db, project_id, paper_id):
         if document["pages"]:
             missing_pages = sum(not text.strip() for text in document["pages"])
             if missing_pages:
-                st.warning(f"{missing_pages} trang chưa có văn bản; AI chỉ xử lý các đoạn văn bản hiện có.")
+                render_note(f"{missing_pages} trang chưa có văn bản; AI chỉ xử lý các đoạn văn bản hiện có.", tone="warning")
             page = st.number_input("Xem trang", min_value=1, max_value=len(document["pages"]), value=1)
             st.text_area("Văn bản trích xuất", document["pages"][page - 1], height=200, disabled=True)
         with st.expander("Nhập văn bản trang thủ công"):
@@ -247,7 +248,7 @@ def evidence_form(db, project_id, revision, paper_id):
         with st.expander("Rubric Tin cậy SWT302"):
             st.caption("Trước tiên lưu ô Tin cậy theo kết quả 4 câu, sau đó ghi rubric và dẫn chứng từng câu.")
             if not ratings:
-                st.info("Chưa có ô Tin cậy đã lưu.")
+                render_note("Chưa có ô Tin cậy đã lưu.", tone="info")
             else:
                 with st.form("rubric"):
                     rating_id = st.selectbox("Ô Tin cậy", [item["id"] for item in ratings],
@@ -277,7 +278,7 @@ def bulk_extraction_panel(db, project_id, revision, papers):
             (project_id, revision),
         ).fetchall()
         if invalid_outputs:
-            st.warning(f"Có {len(invalid_outputs)} đầu ra trích xuất lỗi cần xem.")
+            render_note(f"Có {len(invalid_outputs)} đầu ra trích xuất lỗi cần xem.", tone="warning")
             invalid_id = st.selectbox("Đầu ra lỗi", [row[0] for row in invalid_outputs],
                                       format_func=lambda key: next(
                                           f"{row[5]} · lượt {row[1]} · đoạn {row[2]}"
@@ -287,7 +288,7 @@ def bulk_extraction_panel(db, project_id, revision, papers):
             st.text_area("Đầu ra nguyên gốc", value=invalid[3], disabled=True, key=f"invalid_extraction_{invalid_id}")
         included = [paper for paper in papers if (current_v2(db, paper["id"], revision) or {}).get("label") == "INCLUDE"]
         if not included:
-            st.info("Chưa có paper được nhận ở V2.")
+            render_note("Chưa có paper được nhận ở V2.", tone="info")
             return
         names = {paper["id"]: paper["title"] for paper in included}
         selected = st.multiselect("Các paper cần trích xuất", list(names), format_func=lambda key: names[key])
@@ -303,7 +304,7 @@ def bulk_extraction_panel(db, project_id, revision, papers):
                 except Exception as exc:
                     failures.append(f"{names[selected_id]}: {exc}")
             if created:
-                st.success(f"Đã xếp hàng {len(created)} paper. Xem tiến độ tại mục Tác vụ.")
+                render_note(f"Đã xếp hàng {len(created)} paper. Xem tiến độ tại mục Tác vụ.", tone="success")
             for failure in failures:
                 st.error(failure)
 
@@ -328,20 +329,20 @@ def evaluation_set_panel(db, project_id, revision):
         if st.button("Lưu nháp bộ tham chiếu"):
             try:
                 save_eval_draft(db, project_id, revision, json.loads(draft_text))
-                st.success("Đã lưu bản nháp bộ tham chiếu.")
+                render_note("Đã lưu bản nháp bộ tham chiếu.", tone="success")
             except (ValueError, TypeError) as exc:
                 st.error(str(exc))
         if st.button("Khóa bản nháp bộ tham chiếu"):
             try:
                 reference_id = freeze_eval_set(db, project_id, revision, json.loads(draft_text))
-                st.success(f"Đã khóa bộ tham chiếu {reference_id}.")
+                render_note(f"Đã khóa bộ tham chiếu {reference_id}.", tone="success")
             except (ValueError, TypeError) as exc:
                 st.error(str(exc))
         if st.button("Khóa bộ tham chiếu AI", disabled=reference_upload is None):
             try:
                 manifest = json.loads(reference_upload.getvalue().decode("utf-8-sig"))
                 reference_id = freeze_eval_set(db, project_id, revision, manifest)
-                st.success(f"Đã khóa bộ tham chiếu {reference_id}.")
+                render_note(f"Đã khóa bộ tham chiếu {reference_id}.", tone="success")
             except (ValueError, UnicodeError) as exc:
                 st.error(str(exc))
 
@@ -362,7 +363,7 @@ def automation_panel(db, project_id, revision, papers):
             (project_id, revision),
         ).fetchall()
         if not inputs:
-            st.info("Chốt tập đầu vào trước khi tạo pilot.")
+            render_note("Chốt tập đầu vào trước khi tạo pilot.", tone="info")
             return
         input_id = st.selectbox("Tập V1 đã chốt", [row[0] for row in inputs],
             format_func=lambda key: next(f"{row[2]} · {len(json.loads(row[1]))} bài · {'thăm dò' if row[3] else 'chính thức'}" for row in inputs if row[0] == key))
@@ -386,7 +387,7 @@ def automation_panel(db, project_id, revision, papers):
                     selected_ids = controls + random.Random(int(seed)).sample(remaining, int(sample_size) - len(controls))
                 run_id = create_screening_run(db, project_id, revision, mode, model, selected_ids, input_id,
                                               int(seed) if mode == "pilot" else None)
-                st.success(f"Đã tạo lượt {run_id}. " + ("Hãy khóa nhãn tham chiếu trước khi chạy pilot." if mode == "pilot" else "Worker xử lý từng bài."))
+                render_note(f"Đã tạo lượt {run_id}. " + ("Hãy khóa nhãn tham chiếu trước khi chạy pilot." if mode == "pilot" else "Worker xử lý từng bài."), tone="success")
             except Exception as exc:
                 st.error(str(exc))
         runs = db.connection.execute(
@@ -425,7 +426,7 @@ def automation_panel(db, project_id, revision, papers):
                 proposals.sort(key=lambda row: ranks.get(row[0], len(ranks)))
                 st.caption("Thứ tự ưu tiên được cập nhật từ quyết định V1 đã duyệt.")
             except ImportError:
-                st.warning("Cần cài scikit-learn để sắp xếp theo active learning.")
+                render_note("Cần cài scikit-learn để sắp xếp theo active learning.", tone="warning")
         st.dataframe([{"paper_id": r[0], "title": r[1], "label": r[2], "reason": r[3],
                        "quote": r[4], "needs_review": bool(r[5])} for r in proposals], hide_index=True, use_container_width=True)
         if proposals:
@@ -439,7 +440,7 @@ def automation_panel(db, project_id, revision, papers):
                         if not selected or not actor.strip():
                             raise ValueError("Cần chọn bài và nhập tên người duyệt.")
                         approve_proposals(db, run_id, selected, actor)
-                        st.success(f"Đã lưu {len(selected)} quyết định.")
+                        render_note(f"Đã lưu {len(selected)} quyết định.", tone="success")
                     except ValueError as exc:
                         st.error(str(exc))
             detail_id = st.selectbox("Xem tiêu chí của bài", [r[0] for r in proposals],
@@ -486,7 +487,7 @@ def automation_panel(db, project_id, revision, papers):
 
 
 def snowball_panel(db, project_id, revision):
-    st.subheader("Snowballing")
+    st.subheader("Seed và lượt truy vết")
     try:
         suggestions = suggest_seeds(db, project_id, revision)
         if suggestions:
@@ -531,13 +532,13 @@ def snowball_panel(db, project_id, revision):
         if st.button("Tìm trích dẫn qua OpenAlex"):
             try:
                 start_openalex_snowball(db, seed_id, direction, filter_text)
-                st.success("Đã thêm lượt tìm trích dẫn vào hàng đợi.")
+                render_note("Đã thêm lượt tìm trích dẫn vào hàng đợi.", tone="success")
             except ValueError as exc:
                 st.error(str(exc))
         if st.button("Nhập một lượt", disabled=upload is None):
             try:
                 import_snowball(db, seed_id, direction, upload.getvalue(), upload.name.rsplit(".", 1)[-1], int(scanned), filter_text)
-                st.success("Đã nhập; các bài mới cần đi qua V1 và V2.")
+                render_note("Đã nhập; các bài mới cần đi qua V1 và V2.", tone="success")
             except ValueError as exc:
                 st.error(str(exc))
         batches = db.connection.execute("""
@@ -586,7 +587,7 @@ def crosscheck_panel(db, project_id, revision):
     if st.button("Nhập phiếu bằng chứng", disabled=not packet_id or packet_file is None):
         try:
             count = import_evidence_packet(db, packet_id.strip(), packet_file.getvalue())
-            st.success(f"Đã nhập {count} ô đã kiểm chéo.")
+            render_note(f"Đã nhập {count} ô đã kiểm chéo.", tone="success")
         except (ValueError, UnicodeError) as exc:
             st.error(str(exc))
     rows = db.connection.execute("""
@@ -611,7 +612,7 @@ def crosscheck_panel(db, project_id, revision):
         if st.button("Đưa ô vào hàng đợi critic"):
             try:
                 queue_critique(db, project_id, revision, evidence_id, critic_model)
-                st.success("Đã thêm công việc phản biện.")
+                render_note("Đã thêm công việc phản biện.", tone="success")
             except Exception as exc:
                 st.error(str(exc))
     findings = db.connection.execute("""
@@ -656,7 +657,7 @@ def crosscheck_panel(db, project_id, revision):
         if st.button("Lưu phân xử"):
             try:
                 resolve_conflict(db, project_id, revision, conflicts[selected][0], conflicts[selected][1], decision, reason, actor)
-                st.success("Đã lưu phân xử. Nếu cần thay đổi quyết định gốc, hãy sửa tại giai đoạn tương ứng.")
+                render_note("Đã lưu phân xử. Nếu cần thay đổi quyết định gốc, hãy sửa tại giai đoạn tương ứng.", tone="success")
             except ValueError as exc:
                 st.error(str(exc))
 
@@ -738,7 +739,7 @@ def synthesis_panel(db, project_id, revision):
     notice_key = f"synthesis_notice_{project_id}_{revision}"
     notice = st.session_state.get(notice_key)
     if notice:
-        st.success(notice)
+        render_note(notice, tone="success")
     with st.expander("Gợi ý tổng hợp và truy vấn phản chứng", expanded=bool(notice),
                      key=f"synthesis_ai_{project_id}_{revision}"):
         snapshots = db.connection.execute(
@@ -756,16 +757,16 @@ def synthesis_panel(db, project_id, revision):
                 if st.button("Đề xuất quan hệ giữa các bằng chứng"):
                     try:
                         count = queue_edge_proposals(db, snapshot_id, model)
-                        st.success(f"Đã đưa {count} cặp bằng chứng vào hàng đợi. Xem tiến độ ở mục Tác vụ.")
+                        render_note(f"Đã đưa {count} cặp bằng chứng vào hàng đợi. Xem tiến độ ở mục Tác vụ.", tone="success")
                     except Exception as exc:
                         st.error(str(exc))
                 graph_pause, graph_resume = st.columns(2)
                 if graph_pause.button("Tạm dừng các cặp chờ"):
                     count = set_graph_paused(db, snapshot_id, True)
-                    st.info(f"Đã tạm dừng {count} cặp đang chờ. Cặp đang xử lý sẽ kết thúc trước.")
+                    render_note(f"Đã tạm dừng {count} cặp đang chờ. Cặp đang xử lý sẽ kết thúc trước.", tone="info")
                 if graph_resume.button("Tiếp tục các cặp chờ"):
                     count = set_graph_paused(db, snapshot_id, False)
-                    st.info(f"Đã tiếp tục {count} cặp.")
+                    render_note(f"Đã tiếp tục {count} cặp.", tone="info")
                 edge_rows = db.connection.execute(
                     """SELECT e.id,e.relation,e.explanation,e.source_passage_id,e.target_passage_id,
                               COALESCE((SELECT r.decision FROM ai_graph_reviews r WHERE r.edge_id=e.id
@@ -814,7 +815,7 @@ def synthesis_panel(db, project_id, revision):
                             search_result = hybrid_search_details(db, project_id, revision, question, int(top_k))
                         st.caption(f"Chế độ truy xuất: {search_result['mode']}")
                         for warning in search_result["warnings"]:
-                            st.warning(warning)
+                            render_note(warning, tone="warning")
                         for passage_id in search_result["passage_ids"]:
                             passage = read_passage(db, project_id, passage_id)
                             st.caption(f"Đoạn {passage_id} · bài {passage['paper_id']} · trang {passage['page']}")
@@ -824,7 +825,7 @@ def synthesis_panel(db, project_id, revision):
                 if st.button("Tạo câu trả lời có dẫn nguồn"):
                     try:
                         queue_rag(db, snapshot_id, question, model, int(top_k))
-                        st.success("Đã đưa lượt tổng hợp vào hàng đợi. Xem tiến độ ở mục Tác vụ.")
+                        render_note("Đã đưa lượt tổng hợp vào hàng đợi. Xem tiến độ ở mục Tác vụ.", tone="success")
                     except Exception as exc:
                         st.error(str(exc))
                 rag_runs = db.connection.execute(
@@ -910,7 +911,7 @@ def synthesis_panel(db, project_id, revision):
                         try:
                             from slr_engine.ai.evaluation.retrieval_evaluation import queue_retrieval_evaluation
                             count = queue_retrieval_evaluation(db, snapshot_id, eval_set, model)
-                            st.success(f"Đã xếp {count} câu hỏi vào hàng đợi. Tạo snapshot mới sau khi hoàn tất.")
+                            render_note(f"Đã xếp {count} câu hỏi vào hàng đợi. Tạo snapshot mới sau khi hoàn tất.", tone="success")
                         except Exception as exc:
                             st.error(str(exc))
                     if st.button("Tạo báo cáo đánh giá AI"):
@@ -926,7 +927,7 @@ def synthesis_panel(db, project_id, revision):
                 except Exception as exc:
                     st.error(str(exc))
         else:
-            st.info("Tạo snapshot tại mục Xuất hồ sơ trước khi tổng hợp.")
+            render_note("Tạo snapshot tại mục Xuất hồ sơ trước khi tổng hợp.", tone="info")
         runs = db.connection.execute(
             "SELECT id,status,created_at FROM synthesis_runs WHERE project_id=? AND protocol_id=? ORDER BY rowid DESC",
             (project_id, revision),
@@ -960,7 +961,7 @@ def synthesis_panel(db, project_id, revision):
                 if st.button("Tạo gợi ý tổng hợp giữa các lô"):
                     try:
                         start_synthesis_merge(db, run_id, merge_ids)
-                        st.success("Đã đưa lượt tổng hợp chung vào hàng đợi; theo dõi tại mục Tác vụ.")
+                        render_note("Đã đưa lượt tổng hợp chung vào hàng đợi; theo dõi tại mục Tác vụ.", tone="success")
                     except ValueError as exc:
                         st.error(str(exc))
             pending = [row for row in suggestions if row[5] == "pending"]
@@ -994,7 +995,7 @@ def synthesis_panel(db, project_id, revision):
                 try:
                     start_openalex_search(db, project_id, revision, query, purpose="counter",
                                           reviewer=counter_reviewer, reason=counter_reason)
-                    st.success("Đã tạo lượt tìm. Các bài mới vẫn cần qua V1 và V2.")
+                    render_note("Đã tạo lượt tìm. Các bài mới vẫn cần qua V1 và V2.", tone="success")
                 except ValueError as exc:
                     st.error(str(exc))
 

@@ -11,7 +11,7 @@ _header = st.components.v2.component(
     *{box-sizing:border-box}.bar{height:36px;display:flex;align-items:center;gap:0;border-bottom:1px solid #111;background:white;padding:0 12px;}
     .brand{padding-right:20px;white-space:nowrap}.menus{height:100%;display:flex}.group{position:relative;height:100%}
     button{font:inherit;border:0;border-radius:0;color:#111;background:white;cursor:pointer;line-height:20px;}
-    .trigger{height:100%;padding:0 14px;white-space:nowrap}.trigger:hover,.trigger[aria-expanded=true]{background:#111;color:white;}
+    .trigger{height:100%;padding:0 14px;white-space:nowrap;max-width:min(420px,35vw);overflow:hidden;text-overflow:ellipsis}.trigger:hover,.trigger[aria-expanded=true]{background:#111;color:white;}
     button:focus-visible{outline:1px dotted currentColor;outline-offset:-4px;}
     .panel{position:absolute;top:100%;left:0;width:370px;max-width:calc(100vw - 100px);padding:5px 0;background:#fff;border:1px solid #111;box-shadow:2px 2px 0 #111;z-index:1000;}
     .panel[hidden]{display:none}.item{display:flex;width:100%;padding:6px 12px;text-align:left;gap:8px;overflow-wrap:anywhere;}
