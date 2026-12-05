@@ -25,8 +25,12 @@ def effective_decisions(content: dict) -> dict:
         if decision.get("label") in ("INCLUDE", "EXCLUDE"):
             stale = (stale or not decision.get("document_id") or decision["document_id"] != document.get("id")
                      or document.get("status") != "parsed" or document.get("integrity", "unverified") != "verified")
-        elif decision.get("label") == "UNAVAILABLE" and document.get("created_at", "") > decision.get("created_at", ""):
-            stale = True
+        elif decision.get("label") == "UNAVAILABLE":
+            previous_id = decision.get("document_id")
+            if previous_id:
+                stale = stale or previous_id != document.get("id")
+            elif document and document.get("created_at", "") >= decision.get("created_at", ""):
+                stale = True
         if stale:
             decisions[(paper_id, stage)] = {**decision, "label": "Unsure", "stale_label": decision.get("label"),
                                              "reason": "Quyết định V2 cần duyệt lại vì V1 hoặc PDF thay đổi."}
@@ -364,7 +368,10 @@ def readiness(content: dict) -> dict:
         "crosscheck": v1_inputs + v2_inputs + content["evidence"] + content["independent_reviews"] + content["evidence_reviews"] + content["resolutions"],
         "quality": v1_inputs + v2_inputs + content["evidence"] + content.get("rubrics", []),
         "synthesis": discovery_inputs + v1_inputs + v2_inputs + content["claims"] + content.get("research_gaps", [])
-                     + content.get("review_notes", []) + content["evidence"],
+                     + content.get("review_notes", []) + content["evidence"]
+                     + content.get("claim_retractions", [])
+                     + content.get("ai_graph_edges", []) + content.get("ai_graph_reviews", [])
+                     + content.get("ai_rag_runs", []),
     }
     for stage, rows in inputs.items():
         review = latest_reviews.get((stage,), {})
@@ -532,6 +539,49 @@ def readiness(content: dict) -> dict:
     current_ids = {row["id"] for row in current_evidence(content).values()}
     if any(link["evidence_id"] not in current_ids for link in content.get("claim_links", [])):
         problems.append("Có nhận định dùng bằng chứng đã thay đổi.")
+    edge_reviews = {review["edge_id"]: review for review in content.get("ai_graph_reviews", [])}
+    graph_edges = {edge["id"]: edge for edge in content.get("ai_graph_edges", [])}
+    passages = {passage["id"]: passage for passage in content.get("ai_passages", [])}
+    evidence_rows = {row["id"]: row for row in current_evidence(content).values()}
+    rag_runs = {run["id"] for run in content.get("ai_rag_runs", [])}
+    claim_support = {}
+    for link in content.get("claim_links", []):
+        if link["role"] == "support":
+            claim_support.setdefault(link["claim_id"], set()).add(link["evidence_id"])
+    for trace in content.get("ai_claim_traces", []):
+        try:
+            edge_ids = json.loads(trace["edge_ids"])
+            citations = json.loads(trace["citations"])
+        except (KeyError, TypeError, ValueError):
+            problems.append("Nhận định AI có thông tin nguồn không hợp lệ.")
+            continue
+        if not isinstance(edge_ids, list) or any(not isinstance(edge_id, str) for edge_id in edge_ids) or not isinstance(citations, list) or any(
+            not isinstance(citation, dict) or not isinstance(citation.get("evidence_id"), str)
+            or not isinstance(citation.get("passage_id"), str) for citation in citations
+        ):
+            problems.append("Nhận định AI có thông tin nguồn không hợp lệ.")
+            continue
+        if trace.get("rag_run_id") not in rag_runs:
+            problems.append("Nhận định AI thiếu lượt tổng hợp nguồn.")
+        if {citation.get("evidence_id") for citation in citations} != claim_support.get(trace["claim_id"], set()):
+            problems.append("Nhận định AI có liên kết bằng chứng không khớp đoạn dẫn.")
+        for citation in citations:
+            passage = passages.get(citation.get("passage_id"))
+            evidence = evidence_rows.get(citation.get("evidence_id"))
+            quote = citation.get("quote")
+            if (not passage or not evidence or not isinstance(quote, str) or not quote.strip()
+                    or quote not in passage["text"] or passage["paper_id"] != evidence["paper_id"]
+                    or passage["document_id"] != evidence["document_id"] or passage["page"] != evidence["page"]
+                    or quote not in evidence.get("quote", "")):
+                problems.append("Nhận định AI có đoạn dẫn hoặc bằng chứng đã thay đổi.")
+                break
+        for edge_id in edge_ids:
+            edge = graph_edges.get(edge_id)
+            if (not edge or edge_reviews.get(edge_id, {}).get("decision") != "approved"
+                    or edge["source_evidence_id"] not in current_ids
+                    or edge["target_evidence_id"] not in current_ids):
+                problems.append("Nhận định AI dùng quan hệ đã thay đổi hoặc bị thu hồi.")
+                break
     if any(gap["stale_evidence_ids"] for gap in gap_report(content)):
         problems.append("Có gap dùng bằng chứng đã thay đổi.")
     crosscheck = crosscheck_report(content)

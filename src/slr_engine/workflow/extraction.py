@@ -7,8 +7,10 @@ from uuid import uuid4
 
 import httpx
 
+from slr_engine.core.endpoints import ollama_base
+
 from slr_engine.core.jobs import enqueue, enqueue_many
-from slr_engine.workflow.automation import model_identity, ollama_version
+from slr_engine.core.ollama import model_identity, ollama_version
 from slr_engine.workflow.documents import latest_document
 from slr_engine.workflow.evidence import FIELDS, save_evidence
 from slr_engine.workflow.protocol import require_frozen
@@ -86,18 +88,24 @@ def process_evidence_page(db, payload: dict) -> dict:
         **{key: {"type": "string"} for key in ("value", "quote", "metric", "unit", "dataset", "comparator", "condition")},
     }, "required": ["field", "value", "quote", "metric", "unit", "dataset", "comparator", "condition"]}
     schema = {"type": "object", "properties": {"entries": {"type": "array", "items": entry_schema}}, "required": ["entries"]}
-    response = httpx.post("http://127.0.0.1:11434/api/generate", json={
+    response = httpx.post(ollama_base() + "/api/generate", json={
         "model": row[3], "stream": False, "format": schema,
         "options": {"temperature": 0},
         "prompt": EXTRACTION_PROMPT + "\n" + json.dumps({"page": page, "excerpt": text}, ensure_ascii=False),
     }, timeout=300)
     response.raise_for_status()
-    raw = response.json()
     try:
+        raw = response.json()
         entries = json.loads(raw["response"])["entries"]
         if not isinstance(entries, list):
             raise ValueError("entries phải là danh sách")
     except (ValueError, KeyError, TypeError) as exc:
+        with db.connection:
+            db.connection.execute(
+                "INSERT INTO ai_invalid_outputs VALUES (?,?,?,?,?,?,?,?,?)",
+                (str(uuid4()), protocol["project_id"], row[8], "extraction", run_id,
+                 task_key, response.text, str(exc), datetime.now(timezone.utc).isoformat()),
+            )
         raise ValueError("Model không trả kết quả trích xuất hợp lệ.") from exc
     now = datetime.now(timezone.utc).isoformat()
     with db.connection:

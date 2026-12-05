@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "member": "member-synthetic-a",
+  "protocol_hash": "REPLACE_WITH_TEST_PROTOCOL_HASH",
+  "records": [{"id": "MEM-A-01", "title": "Museum question answering", "abstract": "Synthetic source A", "doi": "10.5555/slr.001", "year": 2024, "source_provenance": [{"database": "Synthetic A", "query": "heritage", "retrieved_date": "2026-01-01", "source": "search", "seed": ""}]}],
+  "decisions": [{"record_id": "MEM-A-01", "stage": "V1", "label": "INCLUDE", "reason": "Synthetic include", "reviewer": "member-synthetic-a"}],
+  "evidence": [{"record_id": "MEM-A-01", "field": "Kết quả", "value": "0.8", "page": 1, "quote": "Recall was 0.8 on the synthetic benchmark.", "reviewer": "member-synthetic-a", "numeric_result_verified": true, "specific_metric_verified": false}]
+}

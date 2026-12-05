@@ -1,0 +1,2 @@
+packet_id,paper_id,title,abstract,label,reason,reviewer
+PLACEHOLDER_PACKET,CSV-03,Agricultural machinery,An unrelated study of tractors,INCLUDE,Kiểm tra bất đồng trong dữ liệu giả,reviewer-synthetic

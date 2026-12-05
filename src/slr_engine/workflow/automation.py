@@ -9,9 +9,11 @@ from uuid import uuid4
 
 import httpx
 
+from slr_engine.core.endpoints import ollama_base
+from slr_engine.core.ollama import model_identity, ollama_version
+
 from slr_engine.core.jobs import enqueue, enqueue_many
 from slr_engine.workflow.protocol import require_frozen
-from slr_engine.workflow.screening import decide
 
 PROMPT_VERSION = "v1-criteria-1"
 PROMPT = (
@@ -22,24 +24,6 @@ PROMPT = (
     "the text does not establish the answer. Do not decide the final inclusion label."
 )
 PROMPT_HASH = hashlib.sha256(PROMPT.encode()).hexdigest()
-
-
-def model_identity(model: str) -> str:
-    response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=15)
-    response.raise_for_status()
-    for item in response.json().get("models", []):
-        if model in (item.get("name"), item.get("model")):
-            return item.get("digest") or ""
-    raise ValueError("Không tìm thấy model Ollama đã chọn.")
-
-
-def ollama_version() -> str:
-    response = httpx.get("http://127.0.0.1:11434/api/version", timeout=15)
-    response.raise_for_status()
-    version = response.json().get("version")
-    if not isinstance(version, str) or not version.strip():
-        raise ValueError("Không xác định được phiên bản Ollama.")
-    return version.strip()
 
 
 def rules_for(protocol: dict) -> tuple[list[dict], list[dict]]:
@@ -264,7 +248,7 @@ def process_v1_paper(db, payload: dict) -> dict:
                    "options": {"temperature": 0},
                    "prompt": PROMPT + "\n" + json.dumps({"branches": branches, "exclusions": exclusions,
                        "title": title, "abstract": abstract}, ensure_ascii=False)}
-        response = httpx.post("http://127.0.0.1:11434/api/generate", json=request, timeout=300)
+        response = httpx.post(ollama_base() + "/api/generate", json=request, timeout=300)
         response.raise_for_status()
         raw_output = response.json()
         try:
@@ -422,10 +406,6 @@ def approve_pilot(db, run_id: str, actor: str) -> dict:
         db.connection.execute("UPDATE screening_runs SET status='approved',approved_by=?,approved_at=? WHERE id=?",
                               (actor.strip(), datetime.now(timezone.utc).isoformat(), run_id))
     return report
-
-
-def approve_proposal(db, run_id: str, paper_id: str, reviewer: str) -> str:
-    return approve_proposals(db, run_id, [paper_id], reviewer)[0]
 
 
 def approve_proposals(db, run_id: str, paper_ids: list[str], reviewer: str) -> list[str]:

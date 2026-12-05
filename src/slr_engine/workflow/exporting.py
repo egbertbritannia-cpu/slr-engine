@@ -410,6 +410,44 @@ def export_snapshot(db, snapshot_id: str, kind: str) -> bytes:
     for name in ("ie_criteria.md", "prisma-team.md", "rq-evidence-map.md", "rq-validation.md"):
         members["team-synthesis/" + name] = members[name]
     members["team-synthesis/evidence-table-merged.md"] = members["evidence-table.md"]
+    all_edges = content.get("ai_graph_edges", [])
+    all_reviews = content.get("ai_graph_reviews", [])
+    latest_graph_reviews = {review["edge_id"]: review for review in all_reviews}
+    current_evidence_ids = {row["id"] for row in current_evidence(content).values()}
+    approved_edges = [
+        edge for edge in all_edges
+        if latest_graph_reviews.get(edge["id"], {}).get("decision") == "approved"
+        and edge["source_evidence_id"] in current_evidence_ids
+        and edge["target_evidence_id"] in current_evidence_ids
+    ]
+    members["ai/relations.json"] = _json({
+        "edges": approved_edges,
+        "reviews": [latest_graph_reviews[edge["id"]] for edge in approved_edges],
+    })
+    members["audit/ai-relation-history.json"] = _json({"edges": all_edges, "reviews": all_reviews})
+    members["ai/claims-and-passages.json"] = _json({
+        "claim_traces": content.get("ai_claim_traces", []),
+        "retracted_claims": content.get("retracted_claims", []),
+        "claim_retractions": content.get("claim_retractions", []),
+        "passages": content.get("ai_passages", []),
+        "runs": content.get("ai_rag_runs", []),
+        "assessments": content.get("ai_claim_assessments", []),
+        "invalid_outputs": content.get("ai_invalid_outputs", []),
+    })
+    reports = content.get("ai_evaluation_reports", [])
+    members["ai/evaluation.json"] = _json(reports)
+    members["ai/retrieval-runs.json"] = _json(content.get("ai_retrieval_runs", []))
+    members["ai/retrieval-batches.json"] = _json(content.get("ai_retrieval_batches", []))
+    metric_rows = []
+    for item in reports:
+        report = json.loads(item["report"])
+        for metric, value in report.get("metrics", {}).items():
+            metric_rows.append({"report_id": item["id"], "metric": metric,
+                                "value": value, "dataset_kind": report.get("dataset_kind"),
+                                "verdict": report.get("verdict")})
+    members["ai/evaluation.csv"] = _csv(
+        ["report_id", "metric", "value", "dataset_kind", "verdict"], metric_rows
+    )
     manifest = {"snapshot_id": snapshot_id, "snapshot_sha256": snapshot["sha256"], "kind": kind,
                 "snapshot_created_at": snapshot["created_at"],
                 "files": {name: hashlib.sha256(data).hexdigest() for name, data in members.items()},

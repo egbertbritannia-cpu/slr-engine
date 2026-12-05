@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "member": "member-synthetic-b",
+  "protocol_hash": "REPLACE_WITH_TEST_PROTOCOL_HASH",
+  "records": [{"id": "MEM-B-01", "title": "Museum question answering", "abstract": "Synthetic source B", "doi": "10.5555/slr.001", "year": 2024, "source_provenance": [{"database": "Synthetic B", "query": "heritage", "retrieved_date": "2026-01-02", "source": "search", "seed": ""}]}],
+  "decisions": [{"record_id": "MEM-B-01", "stage": "V1", "label": "EXCLUDE", "reason": "Synthetic disagreement", "reviewer": "member-synthetic-b"}],
+  "evidence": [{"record_id": "MEM-B-01", "field": "Kết quả", "value": "0.4", "page": 3, "quote": "Counter-evidence: recall fell to 0.4 on a second synthetic dataset.", "reviewer": "member-synthetic-b", "numeric_result_verified": true, "specific_metric_verified": false}]
+}

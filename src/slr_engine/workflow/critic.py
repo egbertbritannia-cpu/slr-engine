@@ -7,8 +7,10 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import httpx
 
+from slr_engine.core.endpoints import ollama_base
+
 from slr_engine.core.jobs import enqueue
-from slr_engine.workflow.automation import model_identity, ollama_version
+from slr_engine.core.ollama import model_identity, ollama_version
 from slr_engine.workflow.documents import latest_document
 from slr_engine.workflow.synthesis import validate_evidence
 
@@ -38,6 +40,13 @@ def queue_critique(db, project_id: str, revision: str, evidence_id: str, model: 
 
 
 def process_critique(db, payload: dict) -> dict:
+    finding_id = str(uuid5(NAMESPACE_URL, f"slr-engine:critic:{payload['revision']}:{payload['evidence_id']}:{payload['digest']}:{payload['ollama_version']}:{payload['prompt_hash']}"))
+    existing = db.connection.execute(
+        "SELECT verdict FROM critic_findings WHERE id=? AND project_id=? AND protocol_id=?",
+        (finding_id, payload["project_id"], payload["revision"]),
+    ).fetchone()
+    if existing:
+        return {"finding_id": finding_id, "verdict": existing[0]}
     row = db.connection.execute("""
         SELECT paper_id,field,value,document_id,page,quote FROM evidence_values
         WHERE id=? AND protocol_id=?
@@ -64,7 +73,7 @@ def process_critique(db, payload: dict) -> dict:
         + json.dumps({"field": field, "value": value, "quote": quote,
                       "page_text": current["pages"][page - 1][:5000]}, ensure_ascii=False)
     )
-    response = httpx.post("http://127.0.0.1:11434/api/generate", json={
+    response = httpx.post(ollama_base() + "/api/generate", json={
         "model": payload["model"], "prompt": prompt, "stream": False, "format": schema,
         "options": {"temperature": 0},
     }, timeout=300)
@@ -77,7 +86,6 @@ def process_critique(db, payload: dict) -> dict:
             raise ValueError("Kết luận critic không hợp lệ.")
     except (KeyError, TypeError, ValueError) as exc:
         raise ValueError("Critic không trả đầu ra hợp lệ.") from exc
-    finding_id = str(uuid5(NAMESPACE_URL, f"slr-engine:critic:{payload['revision']}:{payload['evidence_id']}:{payload['digest']}:{payload['ollama_version']}:{payload['prompt_hash']}"))
     with db.connection:
         db.connection.execute("INSERT OR IGNORE INTO critic_findings (id,project_id,protocol_id,evidence_id,model,model_digest,verdict,reason,raw_output,status,created_at,ollama_version,prompt_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (finding_id, payload["project_id"], payload["revision"], payload["evidence_id"],

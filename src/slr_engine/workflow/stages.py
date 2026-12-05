@@ -88,16 +88,25 @@ def review_freshness(db: Store, project_id: str, revision: str, reviews: dict | 
     )
     synthesis = max(
         latest("SELECT MAX(created_at) FROM claims WHERE project_id=? AND protocol_id=?"),
+        latest("""SELECT MAX(r.created_at) FROM claim_retractions r JOIN claims c ON c.id=r.claim_id
+                  WHERE c.project_id=? AND c.protocol_id=?"""),
         latest("SELECT MAX(created_at) FROM research_gaps WHERE project_id=? AND protocol_id=?"),
         latest("SELECT MAX(created_at) FROM review_notes WHERE project_id=? AND protocol_id=?"),
+        latest("SELECT MAX(created_at) FROM ai_graph_edges WHERE project_id=? AND protocol_id=?"),
+        latest("""SELECT MAX(r.created_at) FROM ai_graph_reviews r JOIN ai_graph_edges e ON e.id=r.edge_id
+                  WHERE e.project_id=? AND e.protocol_id=?"""),
+        latest("""SELECT MAX(r.created_at) FROM ai_rag_runs r JOIN snapshots s ON s.id=r.snapshot_id
+                  WHERE s.project_id=? AND s.protocol_id=?"""),
     )
     inputs = {"discovery": discovery, "v1": max(discovery, v1), "v2": max(v1, v2, documents),
               "snowball": snow, "evidence": max(v1, v2, documents, evidence, rubric),
               "crosscheck": max(v1, v2, documents, evidence, crosscheck),
               "quality": max(v1, v2, documents, evidence, rubric),
               "synthesis": max(discovery, v1, v2, documents, evidence, synthesis)}
-    return {stage: bool(review.get("status") == "approved" and
-                        inputs.get(stage, "") > review.get("created_at", ""))
+    # Windows clocks can assign identical timestamps to successive writes.
+    # Treat equality conservatively as stale instead of overlooking new input.
+    return {stage: bool(review.get("status") == "approved" and inputs.get(stage, "") and
+                        inputs[stage] >= review.get("created_at", ""))
             for stage, review in reviews.items()}
 
 

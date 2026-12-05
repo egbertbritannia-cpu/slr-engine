@@ -1,5 +1,6 @@
 """Local research workspace."""
 
+import json
 import os
 from datetime import date
 from pathlib import Path
@@ -7,59 +8,31 @@ from pathlib import Path
 import streamlit as st
 
 from slr_engine.core.store import create_project, list_projects, open_store
-from slr_engine.core.jobs import interactive_model_lease, list_project_jobs, resume_job
+from slr_engine.core.jobs import interactive_model_lease, list_project_jobs, pause_job, resume_job
 from slr_engine.workflow.crosscheck import create_v1_packet, import_v1_reviews
 from slr_engine.workflow.discovery import authorize_imported_search, import_records, list_papers, list_searches, parse_import, pause_search, resolve_source_error, resume_search, start_openalex_search, verify_legacy_source
 from slr_engine.workflow.dedup import list_candidates, resolve_candidate
 from slr_engine.workflow.evidence import latest_evidence_candidates
-from slr_engine.workflow.protocol import amend_protocol, approve_protocol, export_protocol, import_protocol, list_protocols, save_draft, suggest_protocol
+from slr_engine.workflow.protocol import amend_protocol, approve_protocol, export_protocol, import_protocol, list_protocols, save_draft, suggest_protocol_recorded
 from slr_engine.workflow.exporting import export_snapshot
 from slr_engine.workflow.quality import readiness
-from slr_engine.workflow.screening import latest_decision
 from slr_engine.workflow.stages import STAGES, latest_reviews, project_overview, record_review, review_freshness
-from slr_engine.workflow.synthesis import list_claims, list_gaps, save_claim, save_gap
+from slr_engine.workflow.synthesis import list_claims, list_gaps, retract_claim, save_claim, save_gap
 from slr_engine.workflow.snapshot import create_snapshot, get_snapshot
 from slr_engine.workflow.review_notes import CATEGORIES, list_review_notes, save_review_note
 
 from slr_engine.ui.panels import (screening_form, document_form, v2_panel, evidence_form, bulk_extraction_panel,
                                   automation_panel, snowball_panel, crosscheck_panel,
                                   contribution_panel, synthesis_panel)
+from slr_engine.ui.protocol_inputs import lines, parse_fields, parse_source_queries
+from slr_engine.ui.mac.shell import mac_panel
+from slr_engine.ui.mac.theme import load_mac_theme
+from slr_engine.ui.mac.components import render_navigation
 
 st.set_page_config(page_title="SLR Engine", layout="wide")
-st.markdown("""<style>
-    .block-container {max-width: 1240px; padding-top: 2rem;}
-    h1 {font-size: 1.7rem !important; font-weight: 600;}
-    h2 {font-size: 1.25rem !important;}
-    [data-testid="stSidebar"] {background: #f4f5f6;}
-    [data-testid="stMetric"] {border-top: 1px solid #dedede; padding-top: 1rem;}
-</style>""", unsafe_allow_html=True)
+load_mac_theme()
 
 root = Path(os.environ.get("SLR_ENGINE_DATA", Path.home() / "SLR-Engine"))
-
-
-def lines(value: str) -> list[str]:
-    return [line.strip() for line in value.splitlines() if line.strip()]
-
-
-def parse_fields(value: str) -> list[dict]:
-    result = []
-    for line in lines(value):
-        name, separator, kind = line.rpartition(":")
-        if not separator or not name.strip() or kind.strip() not in ("text", "number", "url"):
-            raise ValueError("Mỗi trường có dạng Tên:text, Tên:number hoặc Tên:url.")
-        result.append({"name": name.strip(), "type": kind.strip()})
-    return result
-
-
-def parse_source_queries(value: str) -> dict[str, str]:
-    queries = {}
-    for line in lines(value):
-        source, separator, query = line.partition("|")
-        source, query = source.strip(), query.strip()
-        if not separator or not source or not query or source in queries:
-            raise ValueError("Mỗi truy vấn riêng có dạng Nguồn | Truy vấn, không lặp tên nguồn.")
-        queries[source] = query
-    return queries
 
 
 def main():
@@ -82,8 +55,9 @@ def main():
         choices = {p.id: p for p in projects}
         project_id = st.sidebar.selectbox("Dự án", list(choices), format_func=lambda key: choices[key].title)
         st.title(choices[project_id].title)
-        page = st.sidebar.radio("Giai đoạn", ["Tổng quan", "Protocol", "Tìm và nhập bài", "Sàng lọc V1",
-                                                 "Toàn văn V2", "Snowballing", "Bằng chứng", "Kiểm chéo", "Đóng góp nhóm", "Tổng hợp", "Kiểm định", "Tác vụ", "Xuất hồ sơ"])
+        with st.sidebar:
+            page = render_navigation(["Tổng quan", "Protocol", "Tìm và nhập bài", "Sàng lọc V1",
+                                      "Toàn văn V2", "Snowballing", "Bằng chứng", "Kiểm chéo", "Đóng góp nhóm", "Tổng hợp", "Kiểm định", "Tác vụ", "Xuất hồ sơ"], key="mac-navigation")
         protocols = list_protocols(db, project_id)
         approved = [p for p in protocols if p["status"] == "approved"]
         revision = st.sidebar.selectbox(
@@ -129,13 +103,32 @@ def main():
                 if st.button("Tạo gợi ý protocol"):
                     try:
                         with interactive_model_lease(db):
-                            st.session_state[protocol_key("suggestion")] = suggest_protocol(topic, suggestion_model)
+                            record = suggest_protocol_recorded(db, project_id, topic, suggestion_model)
+                            st.session_state[protocol_key("suggestion")] = record["output"]
+                            st.session_state[protocol_key("suggestion_id")] = record["id"]
                     except Exception as exc:
                         st.error(str(exc))
                 suggestion = st.session_state.get(protocol_key("suggestion"))
+                if suggestion is None:
+                    saved_suggestion = db.connection.execute(
+                        "SELECT id,output FROM ai_protocol_suggestions WHERE project_id=? AND status='reviewing' ORDER BY rowid DESC LIMIT 1",
+                        (project_id,),
+                    ).fetchone()
+                    if saved_suggestion:
+                        st.session_state[protocol_key("suggestion_id")] = saved_suggestion[0]
+                        suggestion = json.loads(saved_suggestion[1])
                 if suggestion:
                     st.caption("Gợi ý cần được kiểm tra và chỉnh sửa trước khi duyệt.")
                     st.json(suggestion)
+                    suggestion_record = db.connection.execute(
+                        """SELECT topic,model,model_digest,runtime,prompt_hash,created_at,status,error
+                           FROM ai_protocol_suggestions WHERE project_id=? AND id=?""",
+                        (project_id, st.session_state.get(protocol_key("suggestion_id"))),
+                    ).fetchone()
+                    if suggestion_record:
+                        with st.expander("Thông tin lượt gợi ý protocol"):
+                            st.json(dict(zip(("đề tài", "mô hình", "phiên bản mô hình", "runtime",
+                                              "hash prompt", "ngày", "trạng thái", "lỗi"), suggestion_record)))
                     if st.button("Đưa gợi ý vào biểu mẫu"):
                         for field in ("rq", "p", "i", "c", "o", "search_string"):
                             value = suggestion.get(field)
@@ -188,6 +181,10 @@ def main():
                         )
                         st.session_state[protocol_key("snowball_enabled")] = original.get("snowballing", {}).get("enabled", True)
                         st.session_state[protocol_key("counter_required")] = original.get("synthesis", {}).get("require_counter_search", True)
+                        st.session_state[protocol_key("ai_evaluation")] = json.dumps(original.get("ai_evaluation", {}), ensure_ascii=False)
+                        st.session_state[protocol_key("rag_max_context_chars")] = int(
+                            (original.get("rag") or {}).get("max_context_chars", 12000)
+                        )
                         st.rerun()
             profile = st.selectbox("Mẫu", ["Tùy chỉnh", "SWT302 W7"], key=protocol_key("profile"))
             with st.form("protocol"):
@@ -215,6 +212,18 @@ def main():
                 min_precision = st.number_input("Precision tối thiểu cho nhóm giữ lại", min_value=0.0, max_value=1.0, value=0.0, step=0.01, key=protocol_key("min_precision"))
                 max_false_exclusions = st.number_input("Số bài loại nhầm tối đa trong pilot", min_value=0, value=0, key=protocol_key("max_false_exclusions"))
                 max_invalid_outputs = st.number_input("Số đầu ra model không hợp lệ tối đa", min_value=0, value=0, key=protocol_key("max_invalid_outputs"))
+                ai_evaluation_config = st.text_area(
+                    "Cấu hình đánh giá AI dạng JSON",
+                    value="{}",
+                    help='Ví dụ {"k": 5, "reading_budget": 20, "thresholds": {"recall_at_k": 0.8}}',
+                    key=protocol_key("ai_evaluation"),
+                )
+                rag_max_context = st.number_input(
+                    "Giới hạn ngữ cảnh RAG theo ký tự",
+                    min_value=1000, max_value=200000, value=12000, step=1000,
+                    help="Chọn phù hợp với giới hạn ngữ cảnh của mô hình Ollama.",
+                    key=protocol_key("rag_max_context_chars"),
+                )
                 v1_ratio = st.number_input("Tỷ lệ kiểm chéo V1", min_value=0.0, max_value=1.0, value=0.20, step=0.05,
                                            disabled=profile == "SWT302 W7", key=protocol_key("v1_ratio"))
                 evidence_ratio = st.number_input("Tỷ lệ kiểm chéo bằng chứng", min_value=0.0, max_value=1.0,
@@ -248,6 +257,8 @@ def main():
                             "pico": {"P": p, "I": i, "C": c, "O": o},
                             "sources": lines(sources), "min_year": min_year, "end_date": end_date.isoformat(),
                             "search_string": query, "source_queries": parse_source_queries(source_queries),
+                            "ai_evaluation": json.loads(ai_evaluation_config or "{}"),
+                            "rag": {"max_context_chars": int(rag_max_context)},
                             "inclusion": lines(inclusion), "exclusion": lines(exclusion),
                             "branches": [{"id": f"B{index + 1}", "description": text} for index, text in enumerate(lines(branches))],
                             "pilot": {"min_reference": int(min_reference), "min_recall": float(min_recall),
@@ -285,7 +296,6 @@ def main():
                 importing_actor = st.text_input("Người duyệt protocol nhập")
                 if protocol_upload:
                     try:
-                        import json
                         preview = json.loads(protocol_upload.getvalue().decode("utf-8-sig"))
                         st.json(preview.get("content", {}))
                     except (UnicodeError, ValueError, AttributeError):
@@ -317,6 +327,19 @@ def main():
                     st.rerun()
                 except Exception as exc:
                     st.error(f"Không hoàn thành truy vấn: {exc}")
+            with st.expander("Tìm trên Semantic Scholar"):
+                from slr_engine.workflow.source_adapters import start_source_search
+                semantic_default = ((active_protocol.get("source_queries") or {}).get("Semantic Scholar")
+                                    or active_protocol.get("search_string") or "")
+                semantic_query = st.text_input("Truy vấn Semantic Scholar", value=semantic_default)
+                if st.button("Bắt đầu tìm trên Semantic Scholar"):
+                    try:
+                        start_source_search(db, project_id, revision, "Semantic Scholar", semantic_query,
+                                            reviewer=search_reviewer, reason=search_reason,
+                                            scope="exploratory" if search_exploratory else "official")
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(str(exc))
             searches = list_searches(db, project_id, revision)
             if searches:
                 st.dataframe(searches, hide_index=True, use_container_width=True)
@@ -420,7 +443,21 @@ def main():
                 st.info("Chưa có paper từ nguồn chính thức của protocol này. Có thể dùng nguồn thăm dò cho pilot.")
                 return
             paper_lookup = {paper["id"]: paper for paper in papers}
-            paper_id = st.selectbox("Paper", list(paper_lookup),
+            paper_choices = list(paper_lookup)
+            if page == "Sàng lọc V1":
+                full_run = db.connection.execute(
+                    "SELECT id FROM screening_runs WHERE project_id=? AND protocol_id=? AND mode='full' ORDER BY rowid DESC LIMIT 1",
+                    (project_id, revision),
+                ).fetchone()
+                if full_run:
+                    from slr_engine.workflow.active_learning import prioritize_v1
+                    try:
+                        prioritized = prioritize_v1(db, full_run[0])
+                        paper_choices = [paper_id for paper_id in prioritized if paper_id in paper_lookup]
+                        paper_choices += [paper_id for paper_id in paper_lookup if paper_id not in set(paper_choices)]
+                    except ImportError:
+                        st.warning("Cần cài scikit-learn để sắp xếp theo active learning.")
+            paper_id = st.selectbox("Paper", paper_choices,
                                     format_func=lambda key: paper_lookup[key]["title"])
             paper = paper_lookup[paper_id]
             st.caption(f"Năm: {paper['year'] or '—'}  ·  DOI: {paper['doi'] or '—'}")
@@ -464,7 +501,21 @@ def main():
             contribution_panel(db, project_id, revision)
         elif page == "Tổng hợp":
             st.subheader("Nhận định theo câu hỏi nghiên cứu")
-            st.dataframe(list_claims(db, project_id, revision), hide_index=True, use_container_width=True)
+            claims = list_claims(db, project_id, revision)
+            st.dataframe(claims, hide_index=True, use_container_width=True)
+            if claims:
+                with st.expander("Thu hồi nhận định cần sửa"):
+                    claim_lookup = {item["id"]: item for item in claims}
+                    claim_to_retract = st.selectbox("Nhận định", list(claim_lookup),
+                        format_func=lambda key: claim_lookup[key]["claim"][:100])
+                    retract_actor = st.text_input("Người thu hồi nhận định")
+                    retract_reason = st.text_input("Lý do thu hồi nhận định")
+                    if st.button("Thu hồi nhận định"):
+                        try:
+                            retract_claim(db, project_id, revision, claim_to_retract, retract_actor, retract_reason)
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc))
             synthesis_panel(db, project_id, revision)
             st.subheader("Phạm vi và hạn chế của review")
             st.dataframe(list_review_notes(db, project_id, revision), hide_index=True, use_container_width=True)
@@ -538,19 +589,38 @@ def main():
             st.subheader("Tiến độ xử lý")
             jobs = list_project_jobs(db, project_id)
             st.dataframe(jobs, hide_index=True, use_container_width=True)
+            if jobs:
+                from slr_engine.workflow.agent_runs import agent_result
+                with st.expander("Chi tiết tác vụ theo vai trò"):
+                    selected_job = st.selectbox("Tác vụ để kiểm tra", [job["id"] for job in jobs])
+                    st.json(agent_result(db, selected_job))
+                pending_jobs = [job["id"] for job in jobs if job["status"] == "pending"]
+                if pending_jobs:
+                    pause_id = st.selectbox("Tác vụ đang chờ", pending_jobs)
+                    if st.button("Tạm dừng tác vụ đang chờ"):
+                        pause_job(db, pause_id)
+                        st.rerun()
             failed = [job for job in jobs if job["status"] in ("failed", "paused")]
             if failed:
                 job_id = st.selectbox("Tác vụ cần chạy lại", [job["id"] for job in failed])
                 if st.button("Chạy lại tác vụ"):
-                    resume_job(db, job_id)
-                    st.rerun()
+                    try:
+                        job = next(item for item in failed if item["id"] == job_id)
+                        if job["kind"] in ("openalex_page", "semantic_scholar_page"):
+                            resume_search(db, job["payload"]["batch_id"])
+                        else:
+                            resume_job(db, job_id)
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
             if st.button("Làm mới tiến độ"):
                 st.rerun()
         elif page == "Xuất hồ sơ":
             st.subheader("Hồ sơ nghiên cứu")
+            snapshot_key = f"export_snapshot_{project_id}_{revision}"
             if st.button("Tạo snapshot"):
                 try:
-                    create_snapshot(db, revision)
+                    st.session_state[snapshot_key] = create_snapshot(db, revision)
                     st.rerun()
                 except ValueError as exc:
                     st.error(str(exc))
@@ -560,7 +630,8 @@ def main():
             ).fetchall()
             if snapshots:
                 snapshot_id = st.selectbox("Snapshot", [row[0] for row in snapshots],
-                    format_func=lambda key: next(row[1] for row in snapshots if row[0] == key))
+                    format_func=lambda key: next(row[1] for row in snapshots if row[0] == key),
+                    key=snapshot_key)
                 snapshot = get_snapshot(db, snapshot_id)
                 state = readiness(snapshot["content"])
                 st.write("Trạng thái:", "Đủ điều kiện" if state["ready"] else "Còn nội dung cần xử lý")
@@ -581,4 +652,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    with mac_panel("Không gian nghiên cứu", key="mac-window"):
+        main()

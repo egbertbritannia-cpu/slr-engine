@@ -19,6 +19,7 @@ from rapidfuzz.fuzz import ratio
 
 from slr_engine.workflow.protocol import require_frozen
 from slr_engine.core.jobs import RetryLater, enqueue
+from slr_engine.core.endpoints import openalex_base
 
 
 def normalize_doi(value: str | None) -> str | None:
@@ -35,7 +36,9 @@ def parse_import(blob: bytes, format: str) -> list[dict]:
     if kind == "ris":
         return rispy.loads(text)
     if kind in ("bib", "bibtex"):
-        library = bibtexparser.loads(text)
+        library = bibtexparser.parse_string(text)
+        if library.failed_blocks:
+            raise ValueError("Không đọc được một hoặc nhiều mục BibTeX; kiểm tra tệp trước khi nhập.")
         return [{key: field.value for key, field in entry.fields_dict.items()} for entry in library.entries]
     raise ValueError("Chỉ hỗ trợ CSV, RIS và BibTeX.")
 
@@ -337,7 +340,7 @@ def openalex_get(path: str, params: dict | None = None) -> dict:
     if not token and params.get("cursor") not in (None, "*"):
         raise ValueError("OpenAlex yêu cầu API key để lấy trang cursor tiếp theo.")
     if token and path != "/rate-limit":
-        limit_response = httpx.get("https://api.openalex.org/rate-limit", headers=headers, timeout=30)
+        limit_response = httpx.get(openalex_base() + "/rate-limit", headers=headers, timeout=30)
         if limit_response.status_code in (429, 503):
             retry = limit_response.headers.get("Retry-After", "60")
             raise RetryLater("Chưa kiểm tra được quota OpenAlex.", int(retry) if retry.isdigit() else 60)
@@ -355,7 +358,7 @@ def openalex_get(path: str, params: dict | None = None) -> dict:
             raise ValueError("Không xác định được quota hoặc chi phí OpenAlex; dừng lượt tìm.") from exc
         if used + estimated > cap or remaining < estimated:
             raise ValueError("Lượt gọi vượt giới hạn quota OpenAlex đã đặt; dừng trước khi gửi.")
-    response = httpx.get("https://api.openalex.org" + path, params=params, headers=headers, timeout=30)
+    response = httpx.get(openalex_base() + path, params=params, headers=headers, timeout=30)
     if response.status_code == 429:
         retry = response.headers.get("Retry-After", "60")
         delay = int(retry) if retry.isdigit() else 60
@@ -396,8 +399,8 @@ def start_openalex_search(db, project_id: str, revision: str, query: str, *,
             (authorization_id, project_id, revision, query.strip(), purpose,
              reviewer.strip() or protocol["approved_by"] or "", reason.strip() or "Theo protocol đã duyệt", now))
         db.connection.execute(
-            "INSERT INTO search_batches (id,project_id,protocol_id,query,cursor,status,created_at,updated_at,authorization_id,scope) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (batch_id, project_id, revision, query.strip(), "*", "pending", now, now, authorization_id, scope),
+            "INSERT INTO search_batches (id,project_id,protocol_id,query,cursor,status,created_at,updated_at,authorization_id,scope,executed_query) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (batch_id, project_id, revision, query.strip(), "*", "pending", now, now, authorization_id, scope, query.strip()),
         )
     enqueue(db, "openalex_page", {"batch_id": batch_id, "cursor": "*"})
     return batch_id
@@ -426,6 +429,12 @@ def process_openalex_page(db, payload: dict) -> dict:
     ).fetchone()
     if not batch:
         raise ValueError("Không tìm thấy lượt tìm kiếm.")
+    saved_page = db.connection.execute(
+        "SELECT run_id,received,next_cursor FROM search_pages WHERE batch_id=? AND cursor=?",
+        (batch_id, cursor),
+    ).fetchone()
+    if saved_page:
+        return {"run_id": saved_page[0], "received": saved_page[1], "next_cursor": saved_page[2]}
     project_id, revision, query, status, expected_cursor, scope = batch
     if status in ("paused", "complete"):
         return {"status": status}
@@ -489,13 +498,14 @@ def pause_search(db, batch_id: str) -> None:
 
 
 def resume_search(db, batch_id: str) -> None:
-    row = db.connection.execute("SELECT cursor,status FROM search_batches WHERE id=?", (batch_id,)).fetchone()
+    row = db.connection.execute("SELECT cursor,status,source FROM search_batches WHERE id=?", (batch_id,)).fetchone()
     if not row or not row[0] or row[1] == "complete":
         raise ValueError("Lượt tìm kiếm không thể tiếp tục.")
     with db.connection:
         db.connection.execute("UPDATE search_batches SET status='pending',error=NULL,updated_at=? WHERE id=?",
                               (datetime.now(timezone.utc).isoformat(), batch_id))
-    job_id = enqueue(db, "openalex_page", {"batch_id": batch_id, "cursor": row[0]})
+    kind = "semantic_scholar_page" if row[2] == "Semantic Scholar" else "openalex_page"
+    job_id = enqueue(db, kind, {"batch_id": batch_id, "cursor": row[0]})
     with db.connection:
         db.connection.execute(
             "UPDATE jobs SET status='pending',attempts=0,error=NULL,available_at=NULL,updated_at=? WHERE id=? AND status IN ('failed','paused','done')",
@@ -505,10 +515,10 @@ def resume_search(db, batch_id: str) -> None:
 
 def list_searches(db, project_id: str, revision: str) -> list[dict]:
     rows = db.connection.execute(
-        "SELECT id,query,cursor,total_reported,received,status,error,updated_at,scope FROM search_batches WHERE project_id=? AND protocol_id=? ORDER BY rowid DESC",
+        "SELECT id,query,cursor,total_reported,received,status,error,updated_at,scope,source,executed_query FROM search_batches WHERE project_id=? AND protocol_id=? ORDER BY rowid DESC",
         (project_id, revision),
     ).fetchall()
-    return [dict(zip(("id", "query", "cursor", "reported", "received", "status", "error", "updated_at", "scope"), row)) for row in rows]
+    return [dict(zip(("id", "query", "cursor", "reported", "received", "status", "error", "updated_at", "scope", "source", "executed_query"), row)) for row in rows]
 
 
 def openalex_records(response: dict) -> list[dict]:

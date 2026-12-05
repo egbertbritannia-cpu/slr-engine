@@ -1,4 +1,5 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
+$env:PYTHONUTF8 = "1"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $projectRoot
 if (-not (Test-Path -LiteralPath ".venv\Scripts\python.exe")) {
@@ -19,5 +20,5 @@ if (Test-Path -LiteralPath "requirements.lock") {
     & .venv\Scripts\python.exe -m pip install -r requirements.lock
     if ($LASTEXITCODE -ne 0) { throw "Cài phiên bản thư viện đã khóa không thành công." }
 }
-& .venv\Scripts\python.exe -m pip install -e ".[dev]"
+& .venv\Scripts\python.exe -m pip install . --no-deps
 if ($LASTEXITCODE -ne 0) { throw "Cài thư viện không thành công." }

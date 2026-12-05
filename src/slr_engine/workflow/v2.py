@@ -6,8 +6,11 @@ from uuid import uuid4
 
 import httpx
 
+from slr_engine.core.endpoints import ollama_base
+
 from slr_engine.core.jobs import enqueue, enqueue_many
-from slr_engine.workflow.automation import PROMPT, PROMPT_HASH, _schema, evaluate_assessment, model_identity, ollama_version, rules_for
+from slr_engine.core.ollama import model_identity, ollama_version
+from slr_engine.workflow.automation import PROMPT, PROMPT_HASH, _schema, evaluate_assessment, rules_for
 from slr_engine.workflow.documents import latest_document
 from slr_engine.workflow.extraction import CHUNK_SIZE
 from slr_engine.workflow.protocol import require_frozen
@@ -66,7 +69,7 @@ def process_v2_page(db, payload: dict) -> dict:
         raise ValueError("Trang hoặc vị trí không hợp lệ.")
     text = doc["pages"][page - 1][offset:offset + CHUNK_SIZE]
     branches, exclusions = rules_for(require_frozen(db, run[1]))
-    response = httpx.post("http://127.0.0.1:11434/api/generate", json={
+    response = httpx.post(ollama_base() + "/api/generate", json={
         "model": run[5], "stream": False, "format": _schema(branches, exclusions),
         "options": {"temperature": 0},
         "prompt": PROMPT + "\n" + json.dumps(

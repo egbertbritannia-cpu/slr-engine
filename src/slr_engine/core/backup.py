@@ -2,17 +2,17 @@
 
 import argparse
 from contextlib import closing
-import os
 import shutil
 import sqlite3
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 from uuid import UUID
+from slr_engine.core.paths import storage_path
 
 
 def backup(source: Path, destination: Path) -> None:
-    source, destination = source.resolve(), destination.resolve()
+    source, destination = storage_path(source), storage_path(destination)
     if not (source / "slr.sqlite3").is_file():
         raise ValueError("Không tìm thấy cơ sở dữ liệu SLR.")
     if destination.is_relative_to(source):
@@ -49,7 +49,7 @@ def backup(source: Path, destination: Path) -> None:
 
 
 def restore(archive_path: Path, destination: Path) -> None:
-    destination = destination.resolve()
+    archive_path, destination = storage_path(archive_path), storage_path(destination)
     if destination.exists() and any(destination.iterdir()):
         raise ValueError("Thư mục khôi phục phải trống.")
     destination.mkdir(parents=True, exist_ok=True)

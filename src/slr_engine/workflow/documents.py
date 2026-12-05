@@ -3,14 +3,17 @@
 import hashlib
 import ipaddress
 import json
+import os
 import socket
 from pathlib import Path
 from datetime import datetime, timezone
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse, quote
 from uuid import uuid4
 
 import httpx
 import pymupdf
+
+from slr_engine.core.endpoints import offline_testing, unpaywall_base
 
 
 def attach_pdf(db, project_id: str, paper_id: str, data: bytes, *, source: str = "manual",
@@ -60,28 +63,122 @@ def resolve_open_pdf(db, project_id: str, paper_id: str) -> str | None:
     return location.get("pdf_url") or None
 
 
-def fetch_open_pdf(db, project_id: str, paper_id: str) -> str:
-    url = resolve_open_pdf(db, project_id, paper_id)
-    if not url:
-        raise ValueError("Metadata chưa có liên kết PDF open access.")
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-        raise ValueError("Liên kết PDF phải là HTTPS công khai.")
-    addresses = socket.getaddrinfo(parsed.hostname, parsed.port or 443, type=socket.SOCK_STREAM)
-    if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
-        raise ValueError("Địa chỉ PDF không phải máy chủ công khai.")
-    limit = 50 * 1024 * 1024
-    data = bytearray()
-    with httpx.stream("GET", url, timeout=60, follow_redirects=False) as response:
-        if response.is_redirect:
-            raise ValueError("Nguồn chuyển hướng. Hãy kiểm tra liên kết và nhập PDF thủ công.")
-        response.raise_for_status()
-        for chunk in response.iter_bytes():
-            data.extend(chunk)
-            if len(data) > limit:
-                raise ValueError("PDF vượt giới hạn 50 MB.")
-    return attach_pdf(db, project_id, paper_id, bytes(data), source="openalex",
-                      url=url, access_basis="openalex_is_oa")
+def _validate_downloaded_pdf(data: bytes) -> None:
+    if not data.startswith(b"%PDF-"):
+        raise ValueError("Nguồn không trả về tệp PDF.")
+    try:
+        with pymupdf.open(stream=data, filetype="pdf") as document:
+            if not document.page_count:
+                raise ValueError("PDF không có trang.")
+            for page in document:
+                page.get_text()
+    except Exception as exc:
+        raise ValueError("PDF không thể đọc được, thử nguồn tiếp theo.") from exc
+
+
+def resolve_oa_candidates(db, project_id: str, paper_id: str, *, email: str = "") -> list[dict]:
+    paper = db.connection.execute(
+        "SELECT doi,metadata FROM papers WHERE id=? AND project_id=?", (paper_id, project_id)
+    ).fetchone()
+    if not paper:
+        raise ValueError("Không tìm thấy bài.")
+    candidates = []
+    source_records = db.connection.execute(
+        "SELECT raw FROM source_records WHERE paper_id=? ORDER BY rowid", (paper_id,)
+    ).fetchall()
+    for raw, in [(paper[1],), *source_records]:
+        try:
+            data = json.loads(raw)
+            location = data.get("best_oa_location") or {}
+            access = data.get("open_access") or {}
+            if access.get("is_oa") and location.get("pdf_url"):
+                candidates.append({"url": location["pdf_url"], "source": "metadata"})
+        except (ValueError, AttributeError, TypeError):
+            continue
+    email = email.strip() or os.environ.get("UNPAYWALL_EMAIL", "").strip()
+    if paper[0] and email:
+        lookup_url = ""
+        try:
+            lookup_url = unpaywall_base() + "/v2/" + quote(paper[0], safe="/")
+            response = httpx.get(lookup_url, params={"email": email}, timeout=30)
+            response.raise_for_status()
+            payload = response.json()
+        except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+            with db.connection:
+                db.connection.execute(
+                    "INSERT INTO ai_pdf_attempts VALUES (?,?,?,?,?,?,?,?)",
+                    (str(uuid4()), project_id, paper_id, "unpaywall", lookup_url,
+                     "failed", type(exc).__name__, datetime.now(timezone.utc).isoformat()),
+                )
+            if not candidates:
+                raise
+            payload = {}
+        locations = [payload.get("best_oa_location")] + (payload.get("oa_locations") or [])
+        for location in locations:
+            if isinstance(location, dict) and location.get("url_for_pdf"):
+                candidates.append({"url": location["url_for_pdf"], "source": "unpaywall"})
+    unique = {}
+    for candidate in candidates:
+        unique.setdefault(candidate["url"], candidate)
+    return list(unique.values())
+
+
+def fetch_oa_with_fallback(db, project_id: str, paper_id: str, *, email: str = "") -> str:
+    candidates = resolve_oa_candidates(db, project_id, paper_id, email=email)
+    errors = []
+    for candidate in candidates:
+        url = candidate["url"]
+        try:
+            for _ in range(6):
+                parsed = urlparse(url)
+                if offline_testing():
+                    allowed_urls = [os.environ.get(name, "") for name in (
+                        "SLR_OPENALEX_BASE_URL", "SLR_SEMANTIC_SCHOLAR_BASE_URL", "SLR_UNPAYWALL_BASE_URL"
+                    )]
+                    allowed = {(urlparse(value).hostname, urlparse(value).port) for value in allowed_urls if value}
+                    if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1"
+                            or parsed.username or parsed.password or parsed.port == 11434
+                            or (parsed.hostname, parsed.port) not in allowed):
+                        raise ValueError("PDF offline phải nằm trên dịch vụ giả lập đã cấu hình.")
+                else:
+                    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+                        raise ValueError("Liên kết PDF phải là HTTPS công khai.")
+                    addresses = socket.getaddrinfo(parsed.hostname, parsed.port or 443, type=socket.SOCK_STREAM)
+                    if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
+                        raise ValueError("Địa chỉ PDF không phải máy chủ công khai.")
+                with httpx.stream("GET", url, timeout=60, follow_redirects=False) as response:
+                    if response.is_redirect:
+                        location = response.headers.get("location")
+                        if not location:
+                            raise ValueError("Chuyển hướng PDF thiếu địa chỉ.")
+                        url = urljoin(url, location)
+                        continue
+                    response.raise_for_status()
+                    data = bytearray()
+                    for chunk in response.iter_bytes():
+                        data.extend(chunk)
+                        if len(data) > 50 * 1024 * 1024:
+                            raise ValueError("PDF vượt giới hạn 50 MB.")
+                    _validate_downloaded_pdf(bytes(data))
+                    document_id = attach_pdf(db, project_id, paper_id, bytes(data), source=candidate["source"],
+                                             url=url, access_basis="open_access_metadata")
+                    with db.connection:
+                        db.connection.execute(
+                            "INSERT INTO ai_pdf_attempts VALUES (?,?,?,?,?,?,?,?)",
+                            (str(uuid4()), project_id, paper_id, candidate["source"], url,
+                             "complete", None, datetime.now(timezone.utc).isoformat()),
+                        )
+                    return document_id
+            raise ValueError("Quá nhiều chuyển hướng PDF.")
+        except (httpx.HTTPError, OSError, ValueError) as exc:
+            errors.append(f"{candidate['source']}: {exc}")
+            with db.connection:
+                db.connection.execute(
+                    "INSERT INTO ai_pdf_attempts VALUES (?,?,?,?,?,?,?,?)",
+                    (str(uuid4()), project_id, paper_id, candidate["source"], url,
+                     "failed", str(exc), datetime.now(timezone.utc).isoformat()),
+                )
+    raise ValueError("Không tải được PDF mở. " + "; ".join(errors))
 
 
 def document_integrity(path: str, expected_sha256: str) -> str:
@@ -94,6 +191,23 @@ def document_integrity(path: str, expected_sha256: str) -> str:
     except OSError:
         return "missing"
     return "verified" if digest.hexdigest() == expected_sha256 else "changed"
+
+
+def render_evidence_page(db, project_id: str, document_id: str, page: int, quote: str) -> bytes:
+    row = db.connection.execute(
+        """SELECT d.path,d.sha256 FROM documents d JOIN papers p ON p.id=d.paper_id
+           WHERE d.id=? AND p.project_id=?""", (document_id, project_id)
+    ).fetchone()
+    if not row or document_integrity(row[0], row[1]) != "verified":
+        raise ValueError("Không thể mở phiên bản PDF hoặc hash không khớp.")
+    with pymupdf.open(row[0]) as document:
+        if not 1 <= page <= len(document):
+            raise ValueError("Số trang nằm ngoài PDF.")
+        pdf_page = document[page - 1]
+        if quote.strip():
+            for rectangle in pdf_page.search_for(quote):
+                pdf_page.add_highlight_annot(rectangle)
+        return pdf_page.get_pixmap(matrix=pymupdf.Matrix(1.3, 1.3), alpha=False, annots=True).tobytes("png")
 
 
 def transcribe_page(db, project_id: str, paper_id: str, page: int, text: str, reviewer: str) -> str:

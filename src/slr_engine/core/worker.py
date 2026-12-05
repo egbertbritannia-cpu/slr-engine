@@ -13,11 +13,20 @@ from slr_engine.core.store import open_store
 def run_next(db, handlers: dict) -> bool:
     with db.connection:
         now = _now()
+        expired = db.connection.execute(
+            "SELECT id,worker_pid FROM jobs WHERE status='running' AND lease_until < ?", (now,)
+        ).fetchall()
+        for expired_id, worker_pid in expired:
+            if worker_pid is None or not _process_alive(worker_pid):
+                db.connection.execute(
+                    "UPDATE jobs SET status='pending',lease_until=NULL,worker_pid=NULL WHERE id=? AND status='running'",
+                    (expired_id,),
+                )
+                db.connection.execute("DELETE FROM resource_leases WHERE owner=?", (expired_id,))
         db.connection.execute(
-            "UPDATE jobs SET status='pending', lease_until=NULL WHERE status='running' AND lease_until < ?",
-            (now,),
+            """DELETE FROM resource_leases WHERE lease_until < ?
+               AND owner NOT IN (SELECT id FROM jobs WHERE status='running')""", (now,)
         )
-        db.connection.execute("DELETE FROM resource_leases WHERE lease_until < ?", (now,))
         row = db.connection.execute(
             "SELECT id,kind,payload,attempts FROM jobs WHERE status='pending' AND (available_at IS NULL OR available_at<=?) ORDER BY rowid LIMIT 1",
             (_now(),),
@@ -25,8 +34,8 @@ def run_next(db, handlers: dict) -> bool:
         if not row:
             return False
         job_id, kind, payload, attempts = row
-        lease_end = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
-        needs_model = kind in ("v1_paper", "v2_page", "evidence_page", "critic_evidence", "synthesis_batch", "synthesis_merge")
+        lease_end = (datetime.now(timezone.utc) + timedelta(minutes=120 if kind in ("rag_answer", "retrieval_benchmark") else 15)).isoformat()
+        needs_model = kind in ("v1_paper", "v2_page", "evidence_page", "critic_evidence", "synthesis_batch", "synthesis_merge", "rag_answer", "graph_pair", "index_document", "retrieval_benchmark")
         if needs_model:
             acquired = db.connection.execute(
                 "INSERT OR IGNORE INTO resource_leases (name,owner,lease_until) VALUES ('ollama',?,?)",
@@ -46,6 +55,13 @@ def run_next(db, handlers: dict) -> bool:
         if kind not in handlers:
             raise ValueError(f"Không có handler cho {kind}")
         result = handlers[kind](db, json.loads(payload))
+        # An explicitly enabled offline fixture can stop the worker at this
+        # boundary to exercise recovery after a handler persisted its result.
+        if os.environ.get("SLR_OFFLINE_TEST") == "1" and os.environ.get("SLR_TEST_PAUSE_AFTER_RESULT") == "1":
+            marker = Path(os.environ["SLR_ENGINE_DATA"]) / "worker-result-paused"
+            marker.write_text(job_id, encoding="utf-8")
+            while marker.exists():
+                time.sleep(0.1)
         with db.connection:
             db.connection.execute("UPDATE jobs SET status='done',result=?,error=NULL,updated_at=?,lease_until=NULL,worker_pid=NULL WHERE id=?",
                                   (json.dumps(result, ensure_ascii=False), _now(), job_id))
@@ -57,6 +73,13 @@ def run_next(db, handlers: dict) -> bool:
         with db.connection:
             db.connection.execute("UPDATE jobs SET status=?,error=?,updated_at=?,lease_until=NULL,available_at=?,worker_pid=NULL WHERE id=?",
                                   ("pending" if attempts < 2 else "failed", str(exc), _now(), next_attempt, job_id))
+            if kind == "semantic_scholar_page" and attempts >= 2:
+                batch_id = json.loads(payload).get("batch_id")
+                db.connection.execute(
+                    """UPDATE search_batches SET status=CASE WHEN status='paused' THEN 'paused' ELSE 'incomplete' END,
+                       error=?,updated_at=? WHERE id=? AND status IN ('pending','paused')""",
+                    (str(exc), _now(), batch_id),
+                )
             if needs_model:
                 db.connection.execute("DELETE FROM resource_leases WHERE name='ollama' AND owner=?", (job_id,))
     return True
@@ -105,6 +128,11 @@ def reclaim_dead_workers(db) -> None:
 
 def main():
     from slr_engine.workflow.discovery import process_openalex_page
+    from slr_engine.workflow.source_adapters import process_semantic_scholar_page
+    from slr_engine.workflow.rag import process_rag
+    from slr_engine.workflow.evidence_graph import process_graph_pair
+    from slr_engine.workflow.retrieval import process_document_index
+    from slr_engine.workflow.retrieval_evaluation import process_retrieval_evaluation
     from slr_engine.workflow.automation import process_v1_paper
     from slr_engine.workflow.extraction import process_evidence_page
     from slr_engine.workflow.critic import process_critique
@@ -114,7 +142,7 @@ def main():
     from slr_engine.core.jobs import enqueue
 
     root = Path(os.environ.get("SLR_ENGINE_DATA", Path.home() / "SLR-Engine"))
-    handlers = {"openalex_page": process_openalex_page, "v1_paper": process_v1_paper,
+    handlers = {"openalex_page": process_openalex_page, "semantic_scholar_page": process_semantic_scholar_page, "rag_answer": process_rag, "graph_pair": process_graph_pair, "index_document": process_document_index, "retrieval_benchmark": process_retrieval_evaluation, "v1_paper": process_v1_paper,
                 "evidence_page": process_evidence_page, "critic_evidence": process_critique,
                 "snowball_page": process_snowball_page, "v2_page": process_v2_page,
                 "synthesis_batch": process_synthesis_batch, "synthesis_merge": process_synthesis_merge}
@@ -141,10 +169,11 @@ def main():
                 enqueue_many(db, "synthesis_batch", [{"run_id": run_id, "batch_index": index}
                                                        for index in range(len(json.loads(batches)))])
         while True:
-            for batch_id, cursor in db.connection.execute(
-                "SELECT id,cursor FROM search_batches WHERE status='pending' AND cursor IS NOT NULL"
+            for batch_id, cursor, source in db.connection.execute(
+                "SELECT id,cursor,source FROM search_batches WHERE status='pending' AND cursor IS NOT NULL"
             ).fetchall():
-                enqueue(db, "openalex_page", {"batch_id": batch_id, "cursor": cursor})
+                kind = "semantic_scholar_page" if source == "Semantic Scholar" else "openalex_page"
+                enqueue(db, kind, {"batch_id": batch_id, "cursor": cursor})
             for batch_id, cursor in db.connection.execute(
                 "SELECT id,cursor FROM citation_batches WHERE status='pending' AND cursor<>''"
             ).fetchall():

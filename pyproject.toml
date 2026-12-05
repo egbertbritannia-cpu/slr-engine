@@ -16,15 +16,25 @@ dependencies = [
     "pdfplumber",
     "rapidfuzz",
     "rispy",
-    "bibtexparser",
+    "bibtexparser>=2,<3",
+    "scikit-learn>=1.6,<2",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+test = ["pytest==9.2.0", "pytest-playwright==0.10.0", "pytest-cov==7.1.0", "playwright==1.65.3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"slr_engine.ui.mac" = ["*.css"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+markers = [
+    "offline: uses isolated local fixtures and services",
+    "live: uses real external services and is not run by default",
+]
+addopts = ["-m", "not live"]

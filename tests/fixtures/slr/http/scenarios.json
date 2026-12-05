@@ -1,0 +1,15 @@
+{
+  "ollama_tags": {"models": [{"name": "synthetic-model", "model": "synthetic-model", "digest": "synthetic-digest"}]},
+  "ollama_version": {"version": "synthetic-1"},
+  "ollama_generate": {"response": "{\"label\":\"Unsure\",\"reason\":\"Insufficient evidence\",\"quote\":\"\"}", "done": true},
+  "openalex_page_1": {"meta": {"count": 1, "next_cursor": "cursor-2"}, "results": [{"id": "https://openalex.org/W1", "display_name": "Synthetic paper", "doi": "https://doi.org/10.5555/slr.001"}]},
+  "openalex_page_2": {"meta": {"count": 1, "next_cursor": null}, "results": []},
+  "quota": {"rate_limit": {"daily_used_usd": 0, "daily_remaining_usd": 1, "endpoint_costs_usd": {"search": 0, "list": 0, "singleton": 0}}},
+  "error_429": {"status": 429, "headers": {"Retry-After": "1"}, "json": {"error": "synthetic rate limit"}},
+  "error_500": {"status": 500, "json": {"error": "synthetic error"}},
+  "malformed": {"status": 200, "raw": "{bad json"},
+  "missing_field": {"status": 200, "json": {}},
+  "timeout": {"status": 200, "delay_seconds": 31, "json": {}},
+  "timeout_ollama_generate": {"status": 200, "delay_seconds": 301, "json": {}},
+  "invalid_evidence": {"response": "{\"quote\":\"This sentence does not occur in the source.\"}", "done": true}
+}

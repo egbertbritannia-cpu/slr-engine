@@ -7,11 +7,16 @@ import httpx
 import json
 
 from slr_engine.workflow.protocol import require_frozen
+from slr_engine.core.endpoints import offline_testing, ollama_base
 
 
 def propose_v1(title: str, abstract: str, criteria: dict, model: str, base_url: str = "http://127.0.0.1:11434") -> dict:
     if not abstract.strip():
         return {"label": "Unsure", "reason": "Thiếu abstract.", "quote": "", "needs_review": True}
+    if offline_testing():
+        if base_url != "http://127.0.0.1:11434":
+            raise ValueError("Chế độ offline không nhận URL Ollama riêng.")
+        base_url = ollama_base()
     if not base_url.startswith(("http://127.0.0.1:", "http://localhost:")):
         raise ValueError("Ollama phải chạy trên máy cục bộ.")
     prompt = (
@@ -74,6 +79,13 @@ def decide(db, project_id: str, revision: str, paper_id: str, stage: str, label:
         if not v1 or v1[0] not in ("INCLUDE", "Unsure"):
             raise ValueError("Bài cần được giữ ở V1 trước khi xét V2.")
         v1_id = v1[1]
+        if label == "UNAVAILABLE":
+            # Record the latest attempted document, if any, so a later PDF can
+            # be detected without relying on clock resolution.
+            latest = db.connection.execute(
+                "SELECT id FROM documents WHERE paper_id=? ORDER BY rowid DESC LIMIT 1", (paper_id,)
+            ).fetchone()
+            document_id = latest[0] if latest else None
         if label in ("INCLUDE", "EXCLUDE"):
             from slr_engine.workflow.documents import latest_document
             doc = latest_document(db, paper_id)
@@ -139,8 +151,10 @@ def current_v2(db, paper_id: str, revision: str) -> dict | None:
             return None
     elif v2["label"] == "UNAVAILABLE":
         latest = db.connection.execute(
-            "SELECT created_at FROM documents WHERE paper_id=? ORDER BY rowid DESC LIMIT 1", (paper_id,)
+            "SELECT id,created_at FROM documents WHERE paper_id=? ORDER BY rowid DESC LIMIT 1", (paper_id,)
         ).fetchone()
-        if latest and latest[0] > v2["created_at"]:
+        if v2["document_id"] and (not latest or latest[0] != v2["document_id"]):
+            return None
+        if not v2["document_id"] and latest and latest[1] >= v2["created_at"]:
             return None
     return v2

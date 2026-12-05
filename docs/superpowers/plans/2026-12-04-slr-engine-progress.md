@@ -1,5 +1,18 @@
 # Nhật ký thực thi kế hoạch SLR Engine
 
+## Chuẩn bị công cụ test và nghiệm thu — worktree riêng
+
+### Kết quả nghiệm thu tổng hợp tiếp theo
+
+- Người dùng chọn tiếp tục với dữ liệu tổng hợp vì chưa có bộ nhãn/PDF thật. Lần cuối: 24/24 ca đạt, một cảnh báo pytest-playwright; báo cáo chi tiết tại `docs/acceptance/2026-12-04-synthetic-acceptance-report.md`, XML tại `artifacts/test-runs/acceptance-final-24.xml`.
+- Sửa API BibTeX, xử lý checkpoint có timestamp bằng nhau và phát hiện PDF mới sau V2 UNAVAILABLE; ca GUI xuất nháp được kiểm bằng Chromium. Nhập và xếp hàng 17.000 bản ghi giả thành công trong trường hợp dữ liệu thuận lợi.
+- Nghiệm thu MVP chưa hoàn tất: còn đường dẫn Windows quá dài, dữ liệu/nhãn/PDF thật, reviewer độc lập theo protocol, nghiệm thu bản cài trên máy đích, kiểm AI thật và đường xuất chính thức khi đủ gate. Chưa deploy.
+
+- Worktree: `D:\project\slr-engine\.venv\worktrees\slr-test-tooling`; nhánh `slr-test-tooling`. Đã sao chép trạng thái chưa commit của workspace gốc vào worktree, không thay nội dung workspace gốc.
+- Đã cài pytest-playwright 0.10.0, Playwright 1.65.3, pytest-cov 7.1.0 và Chromium build 1255 vào .venv gốc; pip check báo dependency phù hợp. Worktree nằm trong .venv gốc, không xóa .venv khi worktree còn tồn tại.
+- Đã viết cấu hình endpoint và fixture dữ liệu/process/service giả lập, dữ liệu CSV/RIS/BibTeX/PDF và các kịch bản, cùng mẫu nghiệm thu và hướng dẫn. Đã phân tích cú pháp Python và JSON; chưa chạy ứng dụng, test hoặc nghiệm thu.
+- Chưa chứng minh các fixture, tính cô lập mạng, toàn bộ luồng giả lập, các gói đóng góp, số PRISMA hay cách khôi phục worker hoạt động đúng; chưa viết các ca test nghiệp vụ và E2E. Cần làm sau khi người dùng yêu cầu chạy test. Không phát hành hoặc deploy.
+
 Kế hoạch: docs/superpowers/plans/2026-12-04-slr-engine-mvp.md
 
 - Task 1 đang thực hiện. Đã tạo lưu trữ SQLite và kiểm tra tạo dự án, khôi phục sau khi đóng và tách thư mục artifact.

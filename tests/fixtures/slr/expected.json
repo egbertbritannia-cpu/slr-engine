@@ -1,0 +1,28 @@
+{
+  "description": "Independent hand-authored expectations; ambiguous records remain unresolved until adjudicated.",
+  "inputs": {"csv": 4, "ris": 2, "bibtex_snowball": 1},
+  "confirmed_duplicate": ["CSV-01", "RIS-01"],
+  "ambiguous_doi": ["CSV-03", "RIS-02"],
+  "missing_abstract": ["CSV-02"],
+  "missing_pdf": ["CSV-04"],
+  "snowball_record": "BIB-01",
+  "initial_labels": {"CSV-01": "INCLUDE", "CSV-02": "Unsure", "CSV-03": "EXCLUDE", "CSV-04": "INCLUDE", "RIS-02": "Unsure", "BIB-01": "INCLUDE"},
+  "blind_review_example": {"record": "CSV-03", "reviewer_label": "INCLUDE", "status": "disagreement"},
+  "evidence": {"record": "CSV-01", "page": 1, "quote": "Recall was 0.8 on the synthetic benchmark.", "value": 0.8},
+  "p1_boundaries": [{"included": 11, "passes": false}, {"included": 12, "passes": true}],
+  "prisma_scenario": {
+    "scope": "CSV + RIS + one BibTeX snowball record; do not import contribution bundles",
+    "adjudication": "Merge CSV-01/RIS-01 and keep CSV-03/RIS-02 separate after DOI conflict review.",
+    "source_records": 7,
+    "merged_duplicates": 1,
+    "unique_papers": 6,
+    "v1_include": 3,
+    "v1_unsure": 2,
+    "v1_exclude": 1,
+    "v2_eligible": 5,
+    "v2_include": ["CSV-01", "BIB-01"],
+    "v2_exclude": ["RIS-02"],
+    "v2_unavailable": ["CSV-02", "CSV-04"],
+    "note": "Manually specified synthetic decisions; validate application counting rules and UI-specific branches against protocol before using this as an assertion."
+  }
+}

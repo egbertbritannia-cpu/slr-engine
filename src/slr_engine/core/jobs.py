@@ -23,7 +23,10 @@ def interactive_model_lease(db):
     owner = "interactive:" + str(uuid4())
     expiry = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
     with db.connection:
-        db.connection.execute("DELETE FROM resource_leases WHERE lease_until < ?", (_now(),))
+        db.connection.execute(
+            """DELETE FROM resource_leases WHERE lease_until < ?
+               AND owner NOT IN (SELECT id FROM jobs WHERE status='running')""", (_now(),)
+        )
         acquired = db.connection.execute(
             "INSERT OR IGNORE INTO resource_leases (name,owner,lease_until) VALUES ('ollama',?,?)",
             (owner, expiry),

@@ -1,0 +1,58 @@
+"""Accessible, isolated interactive controls for the fixed Mac-inspired shell."""
+
+import streamlit as st
+
+_navigation = st.components.v2.component(
+    "slr_engine.mac_navigation",
+    html='<nav aria-label="Giai đoạn nghiên cứu"><div class="label">Giai đoạn</div><div class="items"></div></nav>',
+    css="""
+      :host { display: block; font-family: Arial, sans-serif; color: #000; }
+      .label { font-size: 14px; margin: 4px 0 8px; }
+      .items { border: 1px solid #000; background: #fff; padding: 4px 0; }
+      button { display: block; width: 100%; border: 0; border-radius: 0;
+        background: #fff; color: #000; font: inherit; text-align: left;
+        min-height: 32px; padding: 5px 10px; cursor: pointer; overflow-wrap: anywhere; }
+      button[aria-current="page"] { color: #fff; background: #000; }
+      button:hover:not([aria-current="page"]) { background: #e5e5e5; }
+      button:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
+      button[aria-current="page"]:focus-visible { outline-color: #fff; }
+    """,
+    js="""
+      export default function({parentElement, data, setStateValue}) {
+        const items = parentElement.querySelector('.items');
+        while (items.children.length > data.stages.length) items.lastChild.remove();
+        data.stages.forEach((stage, index) => {
+          let button = items.children[index];
+          if (!button) {
+            button = document.createElement('button');
+            button.type = 'button';
+            items.appendChild(button);
+          }
+          button.textContent = stage;
+          if (stage === data.selected) button.setAttribute('aria-current', 'page');
+          else button.removeAttribute('aria-current');
+          button.onclick = () => setStateValue('selection', stage);
+          button.onkeydown = (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              setStateValue('selection', stage);
+            }
+          };
+        });
+      }
+    """,
+)
+
+
+def render_navigation(stages: list[str], *, key: str) -> str:
+    state = st.session_state.get(key, {})
+    selected = state.get("selection", stages[0]) if state else stages[0]
+    if selected not in stages:
+        selected = stages[0]
+    result = _navigation(
+        key=key,
+        data={"stages": stages, "selected": selected},
+        default={"selection": stages[0]},
+        on_selection_change=lambda: None,
+    )
+    return result.selection if result.selection in stages else stages[0]

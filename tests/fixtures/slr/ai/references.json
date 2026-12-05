@@ -1,0 +1,11 @@
+{
+  "dataset_kind": "synthetic",
+  "train": [],
+  "replay": [],
+  "holdout": [{"paper_id": "benchmark-paper", "label": "INCLUDE"}],
+  "retrieval_queries": [{
+    "question": "benchmark recall",
+    "passage_ids": ["benchmark-page-1", "benchmark-page-3"]
+  }],
+  "expected": {"k": 1, "recall_at_k": 0.5}
+}

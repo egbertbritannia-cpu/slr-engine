@@ -1,0 +1,10 @@
+{
+  "dataset_kind": "synthetic",
+  "unsupported_question": "What mortality reduction was reported for the synthetic heritage QA system?",
+  "train": [{"paper_id":"train-in","label":"INCLUDE"},{"paper_id":"train-out","label":"EXCLUDE"}],
+  "replay": [{"paper_id":"replay-in","label":"INCLUDE"},{"paper_id":"replay-out","label":"EXCLUDE"}],
+  "holdout": [{"paper_id":"holdout-in","label":"INCLUDE"},{"paper_id":"holdout-out","label":"EXCLUDE"}],
+  "retrieval_queries": [{"question":"synthetic benchmark recall","passage_ids":["holdout-page-1","holdout-page-3"]}],
+  "extraction": [{"paper_id":"holdout-in","field":"Metric","value":"Recall"}],
+  "expected": {"retain_recall":1,"retain_precision":1,"recall_at_k":0.5,"mrr_before":1,"mrr_after":1,"extraction_accuracy":1,"claim_support":1,"active_recall_at_budget":1}
+}

@@ -48,12 +48,13 @@ def create_snapshot(db, revision: str) -> str:
             "synthesis_results": _rows(db, "SELECT p.* FROM synthesis_results p JOIN synthesis_runs r ON r.id=p.run_id WHERE r.project_id=? AND r.protocol_id=? ORDER BY p.run_id,p.batch_index", (project_id, revision)),
             "synthesis_suggestions": _rows(db, "SELECT p.* FROM synthesis_suggestions p JOIN synthesis_runs r ON r.id=p.run_id WHERE r.project_id=? AND r.protocol_id=? ORDER BY p.rowid", (project_id, revision)),
             "decisions": _rows(db, "SELECT * FROM screening_decisions WHERE project_id=? AND protocol_id=? ORDER BY rowid", (project_id, revision)),
-            "documents": _rows(db, "SELECT d.id,d.paper_id,d.sha256,d.path,d.status,d.created_at FROM documents d JOIN papers p ON p.id=d.paper_id WHERE p.project_id=? ORDER BY d.rowid", (project_id,)),
+            "documents": _rows(db, "SELECT d.id,d.paper_id,d.sha256,d.path,d.status,d.pages,d.created_at FROM documents d JOIN papers p ON p.id=d.paper_id WHERE p.project_id=? ORDER BY d.rowid", (project_id,)),
             "document_origins": _rows(db, "SELECT o.* FROM document_origins o JOIN documents d ON d.id=o.document_id JOIN papers p ON p.id=d.paper_id WHERE p.project_id=? ORDER BY o.document_id", (project_id,)),
             "document_transcriptions": _rows(db, "SELECT t.* FROM document_transcriptions t JOIN documents d ON d.id=t.document_id JOIN papers p ON p.id=d.paper_id WHERE p.project_id=? ORDER BY t.created_at,t.document_id", (project_id,)),
             "evidence": _rows(db, "SELECT e.* FROM evidence_values e JOIN papers p ON p.id=e.paper_id WHERE p.project_id=? AND e.protocol_id=? ORDER BY e.rowid", (project_id, revision)),
             "rubrics": _rows(db, "SELECT * FROM rubric_assessments WHERE project_id=? AND protocol_id=? ORDER BY rowid", (project_id, revision)),
             "claims": _rows(db, "SELECT * FROM claims WHERE project_id=? AND protocol_id=? ORDER BY rowid", (project_id, revision)),
+            "claim_retractions": _rows(db, "SELECT r.* FROM claim_retractions r JOIN claims c ON c.id=r.claim_id WHERE c.project_id=? AND c.protocol_id=? ORDER BY r.rowid", (project_id, revision)),
             "claim_links": _rows(db, "SELECT l.* FROM claim_links l JOIN claims c ON c.id=l.claim_id WHERE c.project_id=? AND c.protocol_id=? ORDER BY l.claim_id,l.role,l.evidence_id", (project_id, revision)),
             "research_gaps": _rows(db, "SELECT * FROM research_gaps WHERE project_id=? AND protocol_id=? ORDER BY rowid", (project_id, revision)),
             "review_notes": _rows(db, "SELECT * FROM review_notes WHERE project_id=? AND protocol_id=? ORDER BY rowid", (project_id, revision)),
@@ -73,7 +74,26 @@ def create_snapshot(db, revision: str) -> str:
             "contribution_items": _rows(db, "SELECT i.* FROM contribution_items i JOIN contributions c ON c.id=i.contribution_id WHERE c.project_id=? AND c.protocol_id=? ORDER BY i.contribution_id,i.external_id", (project_id, revision)),
             "contribution_decisions": _rows(db, "SELECT d.* FROM contribution_decisions d JOIN contributions c ON c.id=d.contribution_id WHERE c.project_id=? AND c.protocol_id=? ORDER BY d.rowid", (project_id, revision)),
             "contribution_evidence": _rows(db, "SELECT e.* FROM contribution_evidence e JOIN contributions c ON c.id=e.contribution_id WHERE c.project_id=? AND c.protocol_id=? ORDER BY e.rowid", (project_id, revision)),
+            "ai_graph_edges": _rows(db, "SELECT * FROM ai_graph_edges WHERE project_id=? AND protocol_id=? ORDER BY rowid", (project_id, revision)),
+            "ai_passages": _rows(db, "SELECT * FROM ai_passages WHERE project_id=? ORDER BY rowid", (project_id,)),
+            "ai_document_indexes": _rows(db, "SELECT i.* FROM ai_document_indexes i JOIN documents d ON d.id=i.document_id JOIN papers p ON p.id=d.paper_id WHERE p.project_id=? ORDER BY i.updated_at DESC", (project_id,)),
+            "ai_graph_reviews": _rows(db, "SELECT r.* FROM ai_graph_reviews r JOIN ai_graph_edges e ON e.id=r.edge_id WHERE e.project_id=? AND e.protocol_id=? ORDER BY r.rowid", (project_id, revision)),
+            "ai_rag_runs": _rows(db, "SELECT r.* FROM ai_rag_runs r JOIN snapshots s ON s.id=r.snapshot_id WHERE s.project_id=? AND s.protocol_id=? ORDER BY r.rowid", (project_id, revision)),
+            "ai_retrieval_runs": _rows(db, "SELECT r.* FROM ai_retrieval_runs r JOIN snapshots s ON s.id=r.snapshot_id WHERE s.project_id=? AND s.protocol_id=? ORDER BY r.rowid", (project_id, revision)),
+            "ai_retrieval_batches": _rows(db, "SELECT b.* FROM ai_retrieval_batches b JOIN snapshots s ON s.id=b.snapshot_id WHERE s.project_id=? AND s.protocol_id=? ORDER BY b.rowid", (project_id, revision)),
+            "ai_claim_traces": _rows(db, "SELECT t.* FROM ai_claim_traces t JOIN claims c ON c.id=t.claim_id WHERE c.project_id=? AND c.protocol_id=? ORDER BY t.rowid", (project_id, revision)),
+            "ai_claim_assessments": _rows(db, "SELECT a.* FROM ai_claim_assessments a JOIN ai_rag_runs r ON r.id=a.rag_run_id JOIN snapshots s ON s.id=r.snapshot_id WHERE s.project_id=? AND s.protocol_id=? ORDER BY a.rowid", (project_id, revision)),
+            "ai_evaluation_reports": _rows(db, "SELECT r.* FROM ai_evaluation_reports r JOIN snapshots s ON s.id=r.snapshot_id WHERE s.project_id=? AND s.protocol_id=? ORDER BY r.rowid", (project_id, revision)),
+            "ai_pdf_attempts": _rows(db, "SELECT * FROM ai_pdf_attempts WHERE project_id=? ORDER BY rowid", (project_id,)),
+            "ai_evaluation_sets": _rows(db, "SELECT * FROM ai_evaluation_sets WHERE project_id=? AND protocol_id=? ORDER BY rowid", (project_id, revision)),
+            "ai_invalid_outputs": _rows(db, "SELECT * FROM ai_invalid_outputs WHERE project_id=? AND protocol_id=? ORDER BY rowid", (project_id, revision)),
         }
+        retracted_claim_ids = {row["claim_id"] for row in content["claim_retractions"]}
+        content["retracted_claims"] = [claim for claim in content["claims"] if claim["id"] in retracted_claim_ids]
+        content["claims"] = [claim for claim in content["claims"] if claim["id"] not in retracted_claim_ids]
+        content["claim_links"] = [link for link in content["claim_links"] if link["claim_id"] not in retracted_claim_ids]
+        content["ai_claim_traces"] = [trace for trace in content["ai_claim_traces"]
+                                      if trace["claim_id"] not in retracted_claim_ids]
         # Exploration is available for pilots but cannot silently enter the formal record.
         official_ids = {row["paper_id"] for row in content["source_records"]}
         for key in ("papers", "decisions", "documents", "evidence", "rubrics", "independent_reviews", "evidence_reviews"):
@@ -85,7 +105,25 @@ def create_snapshot(db, revision: str) -> str:
             run_ids = {row["id"] for row in content[runs_key]}
             for key in dependent_keys:
                 content[key] = [row for row in content[key] if row["run_id"] in run_ids]
+        extraction_run_ids = {row["id"] for row in content["extraction_runs"]}
+        content["ai_invalid_outputs"] = [
+            row for row in content["ai_invalid_outputs"]
+            if row["kind"] != "extraction" or row["run_id"] in extraction_run_ids
+        ]
         evidence_ids = {row["id"] for row in content["evidence"]}
+        content["ai_graph_edges"] = [edge for edge in content["ai_graph_edges"]
+                                    if edge["source_evidence_id"] in evidence_ids
+                                    and edge["target_evidence_id"] in evidence_ids]
+        edge_ids = {edge["id"] for edge in content["ai_graph_edges"]}
+        content["ai_graph_reviews"] = [review for review in content["ai_graph_reviews"]
+                                       if review["edge_id"] in edge_ids]
+        content["ai_passages"] = [passage for passage in content["ai_passages"]
+                                  if passage["paper_id"] in official_ids]
+        official_documents = {row["id"] for row in content["documents"]}
+        content["ai_document_indexes"] = [index for index in content["ai_document_indexes"]
+                                           if index["document_id"] in official_documents]
+        content["ai_pdf_attempts"] = [attempt for attempt in content["ai_pdf_attempts"]
+                                      if attempt["paper_id"] in official_ids]
         content["critic_findings"] = [row for row in content["critic_findings"] if row["evidence_id"] in evidence_ids]
         content["dedup_candidates"] = [row for row in content["dedup_candidates"]
                                        if row["paper_a"] in official_ids or row["paper_b"] in official_ids]

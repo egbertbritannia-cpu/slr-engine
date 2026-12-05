@@ -1,0 +1,5 @@
+record_id,title,abstract,doi,year,source
+CSV-01,Museum question answering,Heritage question answering improves recall to 0.8,10.5555/slr.001,2024,Synthetic A
+CSV-02,Museum dialogue evaluation,,10.5555/slr.002,2023,Synthetic A
+CSV-03,Agricultural machinery,An unrelated study of tractors,10.5555/slr.003,2022,Synthetic A
+CSV-04,Heritage language models,Discussion of methods without full text,,2024,Synthetic A
