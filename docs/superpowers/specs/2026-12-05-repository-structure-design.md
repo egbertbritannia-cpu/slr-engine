@@ -1,6 +1,6 @@
 # Thiết kế tổ chức lại thư mục SLR Engine
 
-Ngày: 05/12/2026, giờ Việt Nam. Trạng thái: bản dự thảo chờ duyệt.
+Ngày: 05/12/2026, giờ Việt Nam. Trạng thái: người dùng đã duyệt ngày 05/12/2026; chuyển sang lập kế hoạch, chưa thực thi.
 
 Đã qua một lượt rà soát độc lập về khả năng lập kế hoạch; không còn câu hỏi quan trọng chưa được xác định. Chưa di chuyển tệp sản phẩm hoặc thực thi cấu trúc mới.
 
@@ -17,7 +17,7 @@ Mục tiêu là giúp một người dùng/phát triển tìm đúng chỗ cho t
 | A | Chỉ gom tài liệu và tệp bên ngoài; giữ workflow phẳng | Ít ảnh hưởng import nhưng chưa giải quyết nhóm module nghiệp vụ |
 | B — người dùng chọn | Gom tài liệu và chia mã thành các nhóm nghiệp vụ, AI dùng chung | Dễ tìm và mở rộng hơn; phải cập nhật import, đường dẫn và kiểm chứng bản cài |
 
-Không chuyển sang nhiều dịch vụ hay nhiều package phát hành độc lập: quy mô sử dụng một người hiện tại chưa cần chi phí vận hành đó. Các tên nhóm và bảng ánh xạ chi tiết bên dưới là đề xuất kỹ thuật của người thực hiện, chưa phải quyết định riêng đã được người dùng xác nhận.
+Không chuyển sang nhiều dịch vụ hay nhiều package phát hành độc lập: quy mô sử dụng một người hiện tại chưa cần chi phí vận hành đó. Các tên nhóm và bảng ánh xạ chi tiết bên dưới là đề xuất kỹ thuật của người thực hiện, được bao gồm trong bản thiết kế người dùng đã duyệt.
 
 ## Phạm vi
 
