@@ -1,8 +1,8 @@
 # Thiết kế tổ chức lại thư mục SLR Engine
 
-Ngày: 05/12/2026, giờ Việt Nam. Trạng thái: người dùng đã duyệt ngày 05/12/2026; chuyển sang lập kế hoạch, chưa thực thi.
+Ngày: 05/12/2026, giờ Việt Nam. Trạng thái: đã triển khai theo phê duyệt của người dùng; đã kiểm chứng và đang rà soát cuối.
 
-Đã qua một lượt rà soát độc lập về khả năng lập kế hoạch; không còn câu hỏi quan trọng chưa được xác định. Chưa di chuyển tệp sản phẩm hoặc thực thi cấu trúc mới.
+Thiết kế đã qua một lượt rà soát độc lập trước khi lập kế hoạch. Kết quả thực thi và phạm vi kiểm chứng được ghi trong [biên bản tổ chức thư mục](../../maintenance/2026-12-05-repository-reorganization.md).
 
 ## Mục đích và quyết định
 

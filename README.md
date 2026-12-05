@@ -1,6 +1,6 @@
 # SLR Engine
 
-Ứng dụng SLR chạy cục bộ trên Windows, dùng một giao diện Classic và một kho dữ liệu. Mã ai.16 đã được đưa về thư mục chính từ worktree nghiệm thu; các thay đổi dọn mã tiếp theo được ghi tại [biên bản refactor](docs/maintenance/2026-12-05-refactor.md).
+Ứng dụng SLR chạy cục bộ trên Windows, dùng một giao diện Classic và một kho dữ liệu. Mã nguồn hiện hành nằm trong repo chính, được nhóm theo giai đoạn nghiên cứu trong `workflows/` và công cụ AI trong `ai/`. Xem [biên bản tổ chức thư mục](docs/maintenance/2026-12-05-repository-reorganization.md) và [biên bản refactor trước đó](docs/maintenance/2026-12-05-refactor.md).
 
 Trong PowerShell tại thư mục dự án, chạy:
 

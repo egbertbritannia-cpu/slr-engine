@@ -16,7 +16,8 @@ $paths = @("src", "scripts/setup.ps1", "scripts/start.ps1", "scripts/package.ps1
            "docs/architecture/SLR_Multi_Agent_Architecture.md", "references/coursework/week6_full.html",
            "references/coursework/week7_full.html", "references/coursework/week7_full_content.md", "docs/superpowers/specs/2026-12-04-slr-engine-mvp-design.md",
            "docs/superpowers/specs/2026-12-04-litlens-slr-ai-design.md",
-           "docs/maintenance/2026-12-05-refactor.md", "docs/acceptance/2026-12-05-ai11-acceptance.md",
+           "docs/maintenance/2026-12-05-refactor.md", "docs/maintenance/2026-12-05-repository-reorganization.md",
+           "docs/acceptance/2026-12-05-ai11-acceptance.md",
            "docs/acceptance/2026-12-05-real-rq-pilot.md")
 $zip = [System.IO.Compression.ZipFile]::Open($output, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
