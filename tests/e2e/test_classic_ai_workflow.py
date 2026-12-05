@@ -147,5 +147,14 @@ def test_classic_graph_propose_approve_revoke(page, study, fake_services, monkey
         with open_store(isolated_data_dir) as check:
             decisions = check.connection.execute("SELECT decision FROM ai_graph_reviews WHERE edge_id=? ORDER BY rowid", edge).fetchall()
         assert decisions == [("approved",), ("revoked",)]
+        page.get_by_text("Sửa loại quan hệ",exact=True).click()
+        page.get_by_label("Người duyệt quan hệ",exact=True).fill("fixture-revision-reviewer")
+        page.get_by_label("Lý do sửa quan hệ",exact=True).fill("Human revision with reviewed evidence")
+        page.get_by_role("button",name="Lưu và duyệt quan hệ đã sửa",exact=True).click()
+        expect(page.get_by_text("supports · Human revision with reviewed evidence · approved",exact=True)).to_be_visible(timeout=30000)
+        with open_store(isolated_data_dir) as check:
+            revised=check.connection.execute("SELECT id FROM ai_graph_edges WHERE parent_edge_id=?",edge).fetchone()
+            assert revised
+            assert check.connection.execute("SELECT reviewer FROM ai_graph_reviews WHERE edge_id=?",revised).fetchone()==("fixture-revision-reviewer",)
     finally:
         app.close()

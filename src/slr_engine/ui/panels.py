@@ -796,19 +796,19 @@ def synthesis_panel(db, project_id, revision):
                                 st.rerun()
                             except ValueError as exc:
                                 st.error(str(exc))
-                    with st.expander("Sửa loại quan hệ"):
-                        updated_relation = st.selectbox(
-                            "Loại quan hệ", ["supports", "contradicts", "same_method"],
-                            format_func=lambda value: {"supports": "Ủng hộ", "contradicts": "Mâu thuẫn",
-                                                       "same_method": "Cùng phương pháp"}[value],
-                        )
-                        updated_explanation = st.text_input("Lý do sửa quan hệ")
-                        if st.button("Lưu và duyệt quan hệ đã sửa"):
-                            try:
-                                revise_edge(db, edge_id, updated_relation, updated_explanation, edge_actor)
-                                st.rerun()
-                            except ValueError as exc:
-                                st.error(str(exc))
+                        with st.expander("Sửa loại quan hệ"):
+                            updated_relation = st.selectbox(
+                                "Loại quan hệ", ["supports", "contradicts", "same_method"],
+                                format_func=lambda value: {"supports": "Ủng hộ", "contradicts": "Mâu thuẫn",
+                                                           "same_method": "Cùng phương pháp"}[value],
+                            )
+                            updated_explanation = st.text_input("Lý do sửa quan hệ")
+                            if st.form_submit_button("Lưu và duyệt quan hệ đã sửa"):
+                                try:
+                                    revise_edge(db, edge_id, updated_relation, updated_explanation, edge_actor)
+                                    st.rerun()
+                                except ValueError as exc:
+                                    st.error(str(exc))
                 question = st.text_input("Câu hỏi tổng hợp có dẫn nguồn")
                 top_k = st.number_input("Số đoạn bằng chứng", min_value=1, max_value=20, value=5)
                 if st.button("Xem đoạn tìm được"):
