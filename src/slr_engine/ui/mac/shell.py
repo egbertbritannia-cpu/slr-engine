@@ -20,10 +20,15 @@ def render_note(text: str, *, tone: str = "info") -> None:
 
 def mac_panel(title: str, *, key: str):
     """Return a native container, with a non-interactive window title inside it."""
-    panel = st.container(key=key)
-    with panel:
-        # This title is static application copy, never research data.
-        if title != "Không gian nghiên cứu":
-            raise ValueError("Only the predefined window title is supported")
-        st.html('<div class="mac-titlebar"><span>Không gian nghiên cứu</span></div>')
-    return panel
+    if title != "Không gian nghiên cứu":
+        raise ValueError("Only the predefined window title is supported")
+    return st.container(key=key, gap=None)
+
+
+def workspace_columns():
+    left, right = st.columns([248, 1100], gap=None)
+    with left:
+        navigation = st.container(key="mac-stage-sidebar", height=800, border=False, gap="small")
+    with right:
+        content = st.container(key="mac-content", height=800, border=False)
+    return navigation, content

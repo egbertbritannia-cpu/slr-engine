@@ -23,9 +23,9 @@ def test_shell_matches_reference_and_preserves_text(page, isolated_data_dir, fak
         page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
         page.set_viewport_size({"width": 1366, "height": 768})
         page.goto(app.url, wait_until="domcontentloaded")
-        expect(page.get_by_role("heading", name=title, exact=True)).to_be_visible(timeout=45000)
+        expect(page.get_by_role("navigation", name="Quản lý dự án").locator('.current')).to_have_text(title, timeout=45000)
         expect(page.locator(".st-key-mac-window")).to_be_visible(timeout=120000)
-        expect(page.get_by_text("Không gian nghiên cứu", exact=True)).to_be_visible()
+        expect(page.get_by_role("navigation", name="Quản lý dự án")).to_be_visible()
         assert not dialogs
         assert page.locator("script").evaluate_all(
             "nodes => nodes.some(node => node.textContent.includes('alert(1)'))"

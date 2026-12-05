@@ -32,11 +32,12 @@ _navigation = st.components.v2.component(
           button.textContent = stage;
           if (stage === data.selected) button.setAttribute('aria-current', 'page');
           else button.removeAttribute('aria-current');
-          button.onclick = () => setStateValue('selection', stage);
+              const emit=()=>setStateValue('event', {selection:stage,id:crypto.randomUUID()});
+              button.onclick = emit;
           button.onkeydown = (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault();
-              setStateValue('selection', stage);
+              emit();
             }
           };
         });
@@ -53,7 +54,12 @@ def render_navigation(stages: list[str], *, key: str, selected: str | None = Non
     result = _navigation(
         key=key,
         data={"stages": stages, "selected": selected},
-        default={"selection": stages[0]},
-        on_selection_change=lambda: None,
+        default={"event": None},
+        on_event_change=lambda: None,
     )
-    return result.selection if result.selection in stages else stages[0]
+    event = result.event
+    seen_key = f"{key}_seen"
+    if isinstance(event, dict) and event.get("selection") in stages and event.get("id") != st.session_state.get(seen_key):
+        st.session_state[seen_key] = event["id"]
+        return event["selection"]
+    return selected

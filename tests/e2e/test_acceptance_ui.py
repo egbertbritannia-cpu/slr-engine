@@ -39,8 +39,11 @@ def seeded_app_url(isolated_data_dir, fake_services):
 def test_create_project_and_reload(page, app_url):
     page.goto(app_url, wait_until="domcontentloaded")
     expect(page.get_by_text("Dự án nghiên cứu")).to_be_visible(timeout=45000)
-    page.get_by_label("Tên dự án").fill("Nghiên cứu thử nghiệm")
-    page.get_by_role("button", name="Tạo dự án").click()
+    menu=page.get_by_role("navigation",name="Quản lý dự án")
+    menu.get_by_role("button",name="Dự án",exact=True).click()
+    menu.get_by_role("menuitem",name="Tạo dự án…").click()
+    page.get_by_role("dialog").get_by_label("Tên dự án").fill("Nghiên cứu thử nghiệm")
+    page.get_by_role("dialog").get_by_role("button", name="Tạo dự án",exact=True).click()
     expect(page.get_by_text("Nghiên cứu thử nghiệm").first).to_be_visible(timeout=45000)
     page.reload()
     expect(page.get_by_text("Nghiên cứu thử nghiệm").first).to_be_visible(timeout=45000)

@@ -37,3 +37,17 @@
 *::-webkit-scrollbar-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2L2 8H5V14H11V8H14Z' fill='%23b6b1d2' stroke='%236c6599'/%3E%3C/svg%3E");}
 *::-webkit-scrollbar-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 2H11V8H14L8 14L2 8H5Z' fill='%23b6b1d2' stroke='%236c6599'/%3E%3C/svg%3E");}
 *::-webkit-scrollbar-corner{background:#eee;border:1px solid #222;}
+/* App-owned native containers: all widgets stay in Streamlit's tree. */
+.st-key-mac-window{position:fixed;inset:28px;height:calc(100dvh - 56px);padding:0;overflow:visible;}
+.st-key-mac-stage-sidebar{height:calc(100dvh - 94px)!important;background:#f3f3f3;border-right:1px solid #111;padding:16px 12px;overflow:auto;}
+.st-key-mac-content{height:calc(100dvh - 94px)!important;padding:24px 28px;background:#fff;overflow:auto;}
+.st-key-mac-window [data-testid=stHorizontalBlock]{gap:0;}
+.st-key-mac-window [data-testid=stColumn]{min-width:0;}
+header[data-testid=stHeader]{display:none;}
+.st-key-mac-window [data-testid=stMetricValue]{font-family:'ChiKareGo2 SLR',monospace;font-size:28px;}
+@media(max-width:1050px){.st-key-mac-window{inset:12px;height:calc(100dvh - 24px)}.st-key-mac-stage-sidebar,.st-key-mac-content{height:calc(100dvh - 62px)!important}.st-key-mac-content{padding:20px;}}
+.st-key-mac-window{width:calc(100vw - 56px)!important;max-width:none!important;}
+@media(max-width:1050px){.st-key-mac-window{width:calc(100vw - 24px)!important;}}
+.st-key-mac-content,.st-key-mac-stage-sidebar{min-height:0!important;max-height:calc(100dvh - 94px)!important;flex:0 0 auto!important;}
+@media(max-width:1050px){.st-key-mac-content,.st-key-mac-stage-sidebar{max-height:calc(100dvh - 62px)!important;}}
+.st-key-mac-menu{position:relative;z-index:100;overflow:visible;flex:0 0 36px;min-height:36px;max-height:36px;}
