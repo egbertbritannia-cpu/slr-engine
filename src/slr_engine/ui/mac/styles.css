@@ -1,38 +1,39 @@
-/* Values are derived from the Figma controls, patterns and window nodes.
-   Selectors use the key of our own container, rather than generated class names. */
-.st-key-mac-window {
-  background: #ffffff;
-  border: 2px solid #000000;
-  box-shadow: 4px 4px 0 #000000;
-  padding: 0 20px 24px;
-  min-width: 0;
-}
-
-.mac-titlebar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 34px;
-  margin: 0 -20px;
-  border-bottom: 2px solid #000000;
-  background: repeating-linear-gradient(to bottom, #ffffff 0 2px, #000000 2px 4px);
-  font-family: Arial, sans-serif;
-  font-weight: 700;
-  color: #000000;
-}
-
-.mac-titlebar span {
-  background: #ffffff;
-  padding: 4px 12px;
-  text-align: center;
-}
-
-.st-key-mac-window :focus-visible {
-  outline: 3px solid #000000;
-  outline-offset: 3px;
-}
-
-@media (max-width: 640px) {
-  .st-key-mac-window { padding: 0 12px 16px; }
-  .mac-titlebar { margin: 0 -12px; }
-}
+﻿/* Official Classic Macintosh reference: operate mode, user-pinned pixel fonts/patterns. */
+:root{--mac-ink:#111;--mac-paper:#fff;--mac-muted:#555;--mac-rule:#bcbcbc;}
+.stApp{background-color:#e6e5e9;background-image:repeating-conic-gradient(#d4d2dc 0% 25%,transparent 0% 50%);background-size:4px 4px;}
+.stApp, .stApp input, .stApp textarea, .stApp select{font-family:'FindersKeepers SLR',monospace;font-size:24px;line-height:1.2;color:#111;}
+.stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp button,.stApp label,.stApp summary{font-family:'ChiKareGo2 SLR',monospace;font-weight:400;letter-spacing:0;}
+.stApp h1{font-size:24px;line-height:32px;}.stApp h2,.stApp h3{font-size:18px;line-height:26px;}
+.stApp p,.stApp li,.stApp [data-testid=stCaptionContainer]{font-family:'FindersKeepers SLR',monospace;font-size:24px;line-height:1.25;}
+.stApp button,.stApp label,.stApp summary{font-size:16px;line-height:20px;}
+.stApp button{border-radius:0;border-color:#111;background:#fff;color:#111;}
+.stApp button:hover{background:#eee;border-color:#111;color:#111;}
+.stApp button:disabled{color:#777;background:#f3f3f3;border-color:#aaa;}
+.st-key-mac-window{background:#fff;border:1px solid #111;box-shadow:2px 2px 0 #555;min-width:0;}
+.st-key-mac-window :focus-visible{outline:2px solid #6b6595;outline-offset:2px;}
+.mac-titlebar{display:flex;align-items:center;justify-content:center;min-height:30px;border-bottom:1px solid #111;background:repeating-linear-gradient(to bottom,#fff 0 2px,#555 2px 3px);font-family:'ChiKareGo2 SLR',monospace;font-size:16px;}
+.mac-titlebar span{background:#fff;padding:3px 12px;}
+.mac-screen-heading{display:flex;align-items:center;gap:12px;border-bottom:1px solid #bcbcbc;padding-bottom:16px;margin-bottom:8px;}
+.mac-screen-heading h1{padding:0;margin:0;overflow-wrap:anywhere;}
+.mac-pattern{display:block;flex:0 0 32px;height:32px;border:1px solid #39797a;background-color:#62b1b4;background-image:repeating-conic-gradient(#408e94 0% 25%,transparent 0% 50%);background-size:4px 4px;}
+.mac-pattern.lavender{background-color:#bdb8dc;background-image:repeating-conic-gradient(#8982b3 0% 25%,transparent 0% 50%);border-color:#716c95;}
+.mac-pattern.sand{background-color:#e1c795;background-image:repeating-conic-gradient(#b7a16f 0% 25%,transparent 0% 50%);border-color:#9c834c;}
+.mac-help{position:relative;align-self:center;}.mac-help summary{border:1px solid #111;border-radius:3px;cursor:pointer;list-style:none;width:22px;height:22px;text-align:center;background:#fff;}
+.mac-help summary::-webkit-details-marker{display:none;}
+.mac-balloon{position:absolute;left:0;top:32px;width:280px;max-width:50vw;padding:12px 14px;background:#fff;border:1px solid #111;border-radius:6px;box-shadow:1px 2px 0 #555;z-index:100;color:#111;white-space:normal;}
+.mac-note{position:relative;padding:12px 16px;border:1px solid #b6ad63;background:#fffbc4;color:#272510;box-shadow:2px 2px 0 #d5d1aa;line-height:1.35;}
+.mac-note:before{content:'';position:absolute;top:3px;left:3px;width:4px;height:4px;border:1px solid #a69d51;background:#f7ea7c;}
+.mac-note.warning{background:#ffe0e3;border-color:#ba8b94;color:#48252d;box-shadow:2px 2px 0 #d5b9c0;}
+.mac-note.success{background:#e0f5d9;border-color:#8aa980;color:#203d1c;box-shadow:2px 2px 0 #baccb5;}
+.st-key-mac-window [data-testid=stAlert]{border:1px solid #b6ad63;border-radius:0;background:#fffbc4;color:#272510;}
+.st-key-mac-window [data-testid=stExpander]{border:1px solid #111;border-radius:0;}
+.st-key-mac-window [data-testid=stExpander] summary{background:#f3f3f3;}
+.st-key-mac-window input,.st-key-mac-window textarea{caret-color:#111;}
+::selection{background:#d7d0ee;color:#111;}
+*::-webkit-scrollbar{width:22px;height:22px;}
+*::-webkit-scrollbar-track{border:1px solid #222;background:repeating-conic-gradient(#777 0% 25%,#ddd 0% 50%) 0/3px 3px;}
+*::-webkit-scrollbar-thumb{background:#c6c2df;border:1px solid #555;box-shadow:inset 1px 1px #fff,inset -1px -1px #8d87ad;}
+*::-webkit-scrollbar-button:single-button{display:block;background:#eee;border:1px solid #555;width:22px;height:22px;background-position:center;background-repeat:no-repeat;background-size:14px;}
+*::-webkit-scrollbar-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2L2 8H5V14H11V8H14Z' fill='%23b6b1d2' stroke='%236c6599'/%3E%3C/svg%3E");}
+*::-webkit-scrollbar-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 2H11V8H14L8 14L2 8H5Z' fill='%23b6b1d2' stroke='%236c6599'/%3E%3C/svg%3E");}
+*::-webkit-scrollbar-corner{background:#eee;border:1px solid #222;}

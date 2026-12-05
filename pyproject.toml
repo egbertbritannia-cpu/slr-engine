@@ -28,7 +28,7 @@ test = ["pytest==9.2.0", "pytest-playwright==0.10.0", "pytest-cov==7.1.0", "play
 where = ["src"]
 
 [tool.setuptools.package-data]
-"slr_engine.ui.mac" = ["*.css"]
+"slr_engine.ui.mac" = ["*.css", "fonts/*.ttf", "fonts/*.txt"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
