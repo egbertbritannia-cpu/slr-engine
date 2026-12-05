@@ -112,6 +112,17 @@ def test_all_official_screens_render_live_state(page, seeded_app_url):
         assert page.locator('.mac-pattern').count()==1
 
 
+def test_workspace_loads_without_external_assets(page, seeded_app_url):
+    from urllib.parse import urlparse
+    external=[]
+    page.on('request',lambda r:external.append(r.url) if r.url.startswith(('http:','https:')) and urlparse(r.url).hostname not in ('127.0.0.1','localhost') else None)
+    page.goto(seeded_app_url)
+    expect(header(page)).to_be_visible(timeout=45000)
+    page.evaluate('document.fonts.ready')
+    assert page.evaluate('''() => ['ChiKareGo2 SLR','FindersKeepers SLR'].every(name=>[...document.fonts].some(f=>f.family.replaceAll('"','')===name&&f.status==='loaded'))''')
+    assert not external
+
+
 def test_stale_and_readiness_notes_use_real_state(page, seeded_app_url, isolated_data_dir):
     with open_store(isolated_data_dir) as db:
         project=list_projects(db)[0].id

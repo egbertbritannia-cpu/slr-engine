@@ -4,6 +4,7 @@
 - [Cấu trúc repo và quy tắc đặt module](architecture/repository-structure.md)
 - [Kiến trúc nghiên cứu ban đầu](architecture/SLR_Multi_Agent_Architecture.md)
 - [Tham chiếu giao diện Classic](design/classic-mac-reference.md)
+- [Nghiệm thu tích hợp 14 màn chính thức](acceptance/2026-12-05-official-prototype-integration.md)
 - [Công cụ kiểm thử](testing/tooling.md)
 - [Nghiệm thu ai.16 và giới hạn AI](acceptance/2026-12-05-ai11-acceptance.md)
 - [Thử nghiệm RQ thật](acceptance/2026-12-05-real-rq-pilot.md)

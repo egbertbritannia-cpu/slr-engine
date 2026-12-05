@@ -44,9 +44,9 @@ def test_create_project_and_reload(page, app_url):
     menu.get_by_role("menuitem",name="Tạo dự án…").click()
     page.get_by_role("dialog").get_by_label("Tên dự án").fill("Nghiên cứu thử nghiệm")
     page.get_by_role("dialog").get_by_role("button", name="Tạo dự án",exact=True).click()
-    expect(page.get_by_text("Nghiên cứu thử nghiệm").first).to_be_visible(timeout=45000)
+    expect(menu.locator('.current')).to_have_text("Nghiên cứu thử nghiệm",timeout=45000)
     page.reload()
-    expect(page.get_by_text("Nghiên cứu thử nghiệm").first).to_be_visible(timeout=45000)
+    expect(menu.locator('.current')).to_have_text("Nghiên cứu thử nghiệm",timeout=45000)
 
 
 def test_navigation_shows_each_stage_without_application_exception(page, seeded_app_url):

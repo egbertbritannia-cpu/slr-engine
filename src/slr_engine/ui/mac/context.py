@@ -16,6 +16,11 @@ class HeaderEvent:
     value: str | None
 
 
+def protocol_choices(protocols: list[dict]) -> list[dict]:
+    """Immutable revision IDs distinguish amendments that keep the same RQ."""
+    return [{"id": p["id"], "label": f'{p["content"]["rq"][:60]} · {p["id"][:8]} — Đã duyệt'} for p in protocols]
+
+
 def resolve_context(project_protocols: dict[str, list[str]], current: WorkspaceContext) -> WorkspaceContext:
     if not project_protocols:
         return WorkspaceContext()

@@ -26,7 +26,7 @@ from slr_engine.ui.panels import (screening_form, document_form, v2_panel, evide
                                   contribution_panel, synthesis_panel)
 from slr_engine.ui.protocol_inputs import lines, parse_fields, parse_source_queries
 from slr_engine.ui.mac.shell import mac_panel, workspace_columns, render_screen_heading, render_note
-from slr_engine.ui.mac.context import WorkspaceContext, apply_header_event, resolve_context
+from slr_engine.ui.mac.context import WorkspaceContext, apply_header_event, resolve_context, protocol_choices
 from slr_engine.ui.mac.header import render_header
 from slr_engine.ui.mac.screens import get_screen
 from slr_engine.ui.mac.theme import load_mac_theme
@@ -77,7 +77,7 @@ def main():
         approved = [p for p in protocols if p["status"] == "approved"]
         with st.container(key="mac-menu", gap=None):
             event = render_header([{"id":p.id,"label":p.title} for p in projects],
-                [{"id":p["id"],"label":p["content"]["rq"][:80]+" — Đã duyệt"} for p in approved], context, key="mac-header")
+                protocol_choices(approved), context, key="mac-header")
         if event:
             try:
                 updated, consumed, create = apply_header_event(context, event, project_protocols, st.session_state.get("mac-consumed-event"))

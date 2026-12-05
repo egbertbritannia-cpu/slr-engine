@@ -782,17 +782,20 @@ def synthesis_panel(db, project_id, revision):
                     left.text(read_passage(db, project_id, edge[3])["text"])
                     right.text(read_passage(db, project_id, edge[4])["text"])
                     st.write(f"{edge[1]} · {edge[2]} · {edge[5]}")
-                    edge_actor = st.text_input("Người duyệt quan hệ")
-                    edge_decision = st.selectbox("Quyết định quan hệ", ["approved", "rejected", "revoked"],
-                                                 format_func=lambda value: {
-                                                     "approved": "Duyệt", "rejected": "Từ chối",
-                                                     "revoked": "Thu hồi"}[value])
-                    if st.button("Lưu quyết định quan hệ"):
-                        try:
-                            review_edge(db, edge_id, edge_decision, edge_actor)
-                            st.rerun()
-                        except ValueError as exc:
-                            st.error(str(exc))
+                    # Submit the reviewer and decision atomically. A selectbox
+                    # rerun must not race a subsequent save and persist the old choice.
+                    with st.form(f"graph-review-{edge_id}"):
+                        edge_actor = st.text_input("Người duyệt quan hệ")
+                        edge_decision = st.selectbox("Quyết định quan hệ", ["approved", "rejected", "revoked"],
+                                                     format_func=lambda value: {
+                                                         "approved": "Duyệt", "rejected": "Từ chối",
+                                                         "revoked": "Thu hồi"}[value])
+                        if st.form_submit_button("Lưu quyết định quan hệ"):
+                            try:
+                                review_edge(db, edge_id, edge_decision, edge_actor)
+                                st.rerun()
+                            except ValueError as exc:
+                                st.error(str(exc))
                     with st.expander("Sửa loại quan hệ"):
                         updated_relation = st.selectbox(
                             "Loại quan hệ", ["supports", "contradicts", "same_method"],

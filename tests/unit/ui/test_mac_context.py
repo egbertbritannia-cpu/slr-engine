@@ -43,3 +43,13 @@ def test_unknown_project_action_and_event_id_are_rejected():
     for event in (HeaderEvent("1", "project", "alien"), HeaderEvent("1", "other", "a"), HeaderEvent("", "create_project", None)):
         with pytest.raises(ValueError):
             apply_header_event(WorkspaceContext("a", "a1", "01"), event, PROJECTS, None)
+
+
+def test_protocol_revisions_with_same_question_have_distinct_labels():
+    from slr_engine.ui.mac import context
+    options=context.protocol_choices([
+        {'id':'a1111111-aaaa','content':{'rq':'Cùng câu hỏi'}},
+        {'id':'b2222222-bbbb','content':{'rq':'Cùng câu hỏi'}},
+    ])
+    assert options[0]['label']!=options[1]['label']
+    assert 'a1111111' in options[0]['label'] and 'b2222222' in options[1]['label']

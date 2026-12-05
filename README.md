@@ -1,5 +1,9 @@
 # SLR Engine
 
+Giao diện gồm 14 màn chính thức theo prototype Macintosh. Thanh header **Dự án** dùng để tạo/chọn dự án; menu **Protocol** chọn bản đã duyệt hoặc mở màn thiết lập. Thanh bên chuyển giữa các giai đoạn nghiên cứu. Hãy lưu form trước khi chuyển dự án/protocol: nội dung chưa lưu và bản tải xuống đang chuẩn bị sẽ được xóa khỏi phiên để tránh dùng nhầm ngữ cảnh; dữ liệu đã lưu trong kho vẫn giữ nguyên.
+
+Font pixel tiếng Việt, pattern và theme được đóng gói offline. Vùng nội dung cuộn độc lập, có thể thao tác bằng bàn phím. Xem [nghiệm thu tích hợp prototype](docs/acceptance/2026-12-05-official-prototype-integration.md) về phạm vi kiểm chứng và các chi tiết native widget còn khác mẫu.
+
 Ứng dụng SLR chạy cục bộ trên Windows, dùng một giao diện Classic và một kho dữ liệu. Mã nguồn hiện hành nằm trong repo chính, được nhóm theo giai đoạn nghiên cứu trong `workflows/` và công cụ AI trong `ai/`. Xem [biên bản tổ chức thư mục](docs/maintenance/2026-12-05-repository-reorganization.md) và [biên bản refactor trước đó](docs/maintenance/2026-12-05-refactor.md).
 
 Trong PowerShell tại thư mục dự án, chạy:
