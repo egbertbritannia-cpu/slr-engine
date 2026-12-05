@@ -1,6 +1,5 @@
 """All evaluation dimensions measured through production jobs, with prelocked gold."""
 import json
-from pathlib import Path
 from slr_engine.core.worker import run_next
 from slr_engine.workflows.protocol import amend_protocol, approve_protocol
 from slr_engine.workflows.search.discovery import import_records, list_papers

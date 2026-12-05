@@ -322,7 +322,3 @@ def graph_expansion(db, snapshot_id: str, seed_passages: list[str]) -> tuple[lis
         if used:
             used_edges.append(edge["id"])
     return expanded, used_edges
-
-
-def graph_context(db, snapshot_id: str, seed_passages: list[str]) -> list[str]:
-    return graph_expansion(db, snapshot_id, seed_passages)[0]
