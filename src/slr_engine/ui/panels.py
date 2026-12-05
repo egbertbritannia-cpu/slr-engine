@@ -5,31 +5,31 @@ import random
 
 import streamlit as st
 
-from slr_engine.workflow.crosscheck import (
+from slr_engine.workflows.screening.crosscheck import (
     create_evidence_packet, import_evidence_packet,
     resolve_conflict, save_evidence_review,
 )
-from slr_engine.workflow.automation import (
+from slr_engine.workflows.screening.automation import (
     approve_pilot, approve_proposals, create_screening_run, export_pilot_reference, freeze_screening_input,
     import_pilot_reference, pilot_report, save_reference, set_run_paused, start_pilot,
 )
-from slr_engine.workflow.discovery import list_papers, start_openalex_search
-from slr_engine.workflow.documents import attach_pdf, latest_document, resolve_open_pdf, transcribe_page
-from slr_engine.workflow.evidence import FIELDS, evidence_for, save_evidence
-from slr_engine.workflow.extraction import approve_evidence_proposal, set_extraction_paused, start_extraction
-from slr_engine.workflow.critic import queue_critique, resolve_finding
-from slr_engine.workflow.rubric import QUESTIONS, save_rubric
-from slr_engine.workflow.protocol import get_protocol
-from slr_engine.workflow.active_learning import prioritize_v1
-from slr_engine.workflow.evaluation_sets import freeze_eval_set, get_eval_draft, save_eval_draft
-from slr_engine.workflow.screening import current_v2, decide, decision_history, latest_decision
+from slr_engine.workflows.search.discovery import list_papers, start_openalex_search
+from slr_engine.workflows.extraction.documents import attach_pdf, latest_document, resolve_open_pdf, transcribe_page
+from slr_engine.workflows.extraction.evidence import FIELDS, evidence_for, save_evidence
+from slr_engine.workflows.extraction.extraction import approve_evidence_proposal, set_extraction_paused, start_extraction
+from slr_engine.ai.agents.critic import queue_critique, resolve_finding
+from slr_engine.workflows.synthesis.rubric import QUESTIONS, save_rubric
+from slr_engine.workflows.protocol import get_protocol
+from slr_engine.ai.active_learning import prioritize_v1
+from slr_engine.ai.evaluation.evaluation_sets import freeze_eval_set, get_eval_draft, save_eval_draft
+from slr_engine.workflows.screening.screening import current_v2, decide, decision_history, latest_decision
 from slr_engine.core.jobs import interactive_model_lease
-from slr_engine.workflow.synthesis import (
+from slr_engine.workflows.synthesis.synthesis import (
     approve_suggestion, set_synthesis_paused, start_synthesis, start_synthesis_merge, suggest_counter_queries,
 )
-from slr_engine.workflow.snowball import approve_seed, import_snowball, revalidate_seed, set_citation_paused, start_openalex_snowball, suggest_seeds
-from slr_engine.workflow.v2 import set_v2_paused, start_v2, v2_summary
-from slr_engine.workflow.team_import import (
+from slr_engine.workflows.search.snowball import approve_seed, import_snowball, revalidate_seed, set_citation_paused, start_openalex_snowball, suggest_seeds
+from slr_engine.workflows.screening.v2 import set_v2_paused, start_v2, v2_summary
+from slr_engine.workflows.review.team_import import (
     accept_contribution_decision, accept_contribution_evidence, export_contribution, import_contribution,
     resolve_contribution_item,
 )
@@ -63,7 +63,7 @@ def screening_form(db, project_id, revision, paper_id, stage):
 def document_form(db, project_id, paper_id):
     st.subheader("Toàn văn")
     with st.expander("Tìm PDF mở qua DOI"):
-        from slr_engine.workflow.documents import fetch_oa_with_fallback
+        from slr_engine.workflows.extraction.documents import fetch_oa_with_fallback
         contact_email = st.text_input("Email dùng với Unpaywall", key=f"unpaywall_email_{paper_id}")
         if st.button("Tìm và tải PDF mở", key=f"find_oa_{paper_id}"):
             try:
@@ -98,7 +98,7 @@ def document_form(db, project_id, paper_id):
                                             key=f"embed_model_{paper_id}")
             if st.button("Lập chỉ mục PDF", key=f"index_{paper_id}"):
                 try:
-                    from slr_engine.workflow.retrieval import queue_document_index
+                    from slr_engine.ai.retrieval import queue_document_index
                     queue_document_index(db, project_id, document["id"], embedding_model)
                     st.success("Đã đưa PDF vào hàng đợi. Xem tiến độ ở mục Tác vụ.")
                 except Exception as exc:
@@ -751,8 +751,8 @@ def synthesis_panel(db, project_id, revision):
                 format_func=lambda key: next(row[1] for row in snapshots if row[0] == key))
             with st.expander("Quan hệ bằng chứng và câu trả lời AI", expanded=bool(notice),
                              key=f"grounded_ai_{project_id}_{revision}"):
-                from slr_engine.workflow.evidence_graph import queue_edge_proposals, review_edge, revise_edge, set_graph_paused
-                from slr_engine.workflow.rag import approve_rag_claim, queue_rag
+                from slr_engine.ai.evidence_graph import queue_edge_proposals, review_edge, revise_edge, set_graph_paused
+                from slr_engine.ai.rag import approve_rag_claim, queue_rag
                 if st.button("Đề xuất quan hệ giữa các bằng chứng"):
                     try:
                         count = queue_edge_proposals(db, snapshot_id, model)
@@ -776,7 +776,7 @@ def synthesis_panel(db, project_id, revision):
                 if edge_rows:
                     edge_id = st.selectbox("Quan hệ cần xem", [row[0] for row in edge_rows])
                     edge = next(row for row in edge_rows if row[0] == edge_id)
-                    from slr_engine.workflow.retrieval import read_passage
+                    from slr_engine.ai.retrieval import read_passage
                     left, right = st.columns(2)
                     left.text(read_passage(db, project_id, edge[3])["text"])
                     right.text(read_passage(db, project_id, edge[4])["text"])
@@ -809,7 +809,7 @@ def synthesis_panel(db, project_id, revision):
                 top_k = st.number_input("Số đoạn bằng chứng", min_value=1, max_value=20, value=5)
                 if st.button("Xem đoạn tìm được"):
                     try:
-                        from slr_engine.workflow.retrieval import hybrid_search_details, read_passage
+                        from slr_engine.ai.retrieval import hybrid_search_details, read_passage
                         with interactive_model_lease(db):
                             search_result = hybrid_search_details(db, project_id, revision, question, int(top_k))
                         st.caption(f"Chế độ truy xuất: {search_result['mode']}")
@@ -843,7 +843,7 @@ def synthesis_panel(db, project_id, revision):
                     for index, claim in enumerate(rag_result.get("claims", [])):
                         st.write(claim["text"])
                         for citation_index, citation in enumerate(claim["citations"]):
-                            from slr_engine.workflow.retrieval import read_passage
+                            from slr_engine.ai.retrieval import read_passage
                             passage = read_passage(db, project_id, citation["passage_id"])
                             st.caption(f"Bài {passage['paper_id']} · trang {passage['page']}")
                             st.markdown("> " + citation["quote"])
@@ -853,7 +853,7 @@ def synthesis_panel(db, project_id, revision):
                             ).fetchone()
                             if original:
                                 from pathlib import Path
-                                from slr_engine.workflow.documents import document_integrity
+                                from slr_engine.workflows.extraction.documents import document_integrity
                                 if document_integrity(original[0], original[1]) == "verified":
                                     st.download_button(
                                         "Mở PDF nguồn", Path(original[0]).read_bytes(),
@@ -863,7 +863,7 @@ def synthesis_panel(db, project_id, revision):
                                     if st.button("Xem trang dẫn chứng",
                                                  key=f"rag_page_{rag_result['trace_id']}_{index}_{citation_index}"):
                                         try:
-                                            from slr_engine.workflow.documents import render_evidence_page
+                                            from slr_engine.workflows.extraction.documents import render_evidence_page
                                             page_image = render_evidence_page(
                                                 db, project_id, passage["document_id"],
                                                 passage["page"], citation["quote"],
@@ -883,7 +883,7 @@ def synthesis_panel(db, project_id, revision):
                             except ValueError as exc:
                                 st.error(str(exc))
                     if rag_result.get("claims"):
-                        from slr_engine.workflow.ai_evaluation import assess_claim
+                        from slr_engine.ai.evaluation.ai_evaluation import assess_claim
                         with st.form(f"rag_assessment_{rag_result['trace_id']}"):
                             evaluation_index = st.selectbox(
                                 "Nhận định cần đánh giá", range(len(rag_result["claims"])),
@@ -908,14 +908,14 @@ def synthesis_panel(db, project_id, revision):
                     eval_set = st.selectbox("Bộ tham chiếu đánh giá AI", [row[0] for row in eval_sets])
                     if st.button("Chạy đánh giá tìm kiếm trên thư viện"):
                         try:
-                            from slr_engine.workflow.retrieval_evaluation import queue_retrieval_evaluation
+                            from slr_engine.ai.evaluation.retrieval_evaluation import queue_retrieval_evaluation
                             count = queue_retrieval_evaluation(db, snapshot_id, eval_set, model)
                             st.success(f"Đã xếp {count} câu hỏi vào hàng đợi. Tạo snapshot mới sau khi hoàn tất.")
                         except Exception as exc:
                             st.error(str(exc))
                     if st.button("Tạo báo cáo đánh giá AI"):
                         try:
-                            from slr_engine.workflow.ai_evaluation import evaluate_ai
+                            from slr_engine.ai.evaluation.ai_evaluation import evaluate_ai
                             st.json(evaluate_ai(db, snapshot_id, eval_set))
                         except Exception as exc:
                             st.error(str(exc))

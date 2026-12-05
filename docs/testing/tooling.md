@@ -1,3 +1,5 @@
+> Cấu trúc hiện hành sau tổ chức lại: mã chuẩn ở repo chính, chạy `.venv/Scripts/python.exe -m pytest tests -p no:cacheprovider`. Test unit ở `tests/unit/`, AI ở `tests/integration/ai/`, core ở `tests/integration/core/`. Phần bên dưới ghi lại bối cảnh chuẩn bị worktree trước đây; không dùng đường dẫn worktree đó làm mặc định cho main. Giữ nguyên `.venv` và worktree khôi phục còn trong đó.
+
 # Công cụ chuẩn bị test và nghiệm thu
 
 ## Trạng thái

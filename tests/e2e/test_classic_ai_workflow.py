@@ -5,9 +5,9 @@ import time
 
 from playwright.sync_api import expect
 from slr_engine.core.store import open_store
-from slr_engine.workflow import evidence_graph, retrieval
-from slr_engine.workflow.evidence import save_evidence
-from slr_engine.workflow.snapshot import create_snapshot
+from slr_engine.ai import evidence_graph, retrieval
+from slr_engine.workflows.extraction.evidence import save_evidence
+from slr_engine.workflows.reporting.snapshot import create_snapshot
 from tests.integration.test_acceptance_core import study, included_paper, QUOTE
 from tests.support.processes import available_port, start_test_app
 

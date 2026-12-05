@@ -1,6 +1,6 @@
 # Cấu trúc SLR Engine
 
-Trạng thái: cấu trúc đích, đang chuyển đổi; chưa chạy ứng dụng khi mã đang di chuyển.
+Trạng thái: cấu trúc hiện hành, đã di chuyển và kiểm chứng import cùng kiểm thử unit/tích hợp.
 
 | Vị trí | Trách nhiệm |
 | --- | --- |

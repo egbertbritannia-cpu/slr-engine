@@ -9,8 +9,8 @@ import pytest
 from playwright.sync_api import expect
 
 from slr_engine.core.store import create_project, open_store
-from slr_engine.workflow.discovery import import_records
-from slr_engine.workflow.protocol import approve_protocol, save_draft
+from slr_engine.workflows.search.discovery import import_records
+from slr_engine.workflows.protocol import approve_protocol, save_draft
 from tests.support.processes import available_port, start_test_app
 
 

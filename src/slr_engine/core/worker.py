@@ -127,18 +127,18 @@ def reclaim_dead_workers(db) -> None:
 
 
 def main():
-    from slr_engine.workflow.discovery import process_openalex_page
-    from slr_engine.workflow.source_adapters import process_semantic_scholar_page
-    from slr_engine.workflow.rag import process_rag
-    from slr_engine.workflow.evidence_graph import process_graph_pair
-    from slr_engine.workflow.retrieval import process_document_index
-    from slr_engine.workflow.retrieval_evaluation import process_retrieval_evaluation
-    from slr_engine.workflow.automation import process_v1_paper
-    from slr_engine.workflow.extraction import process_evidence_page
-    from slr_engine.workflow.critic import process_critique
-    from slr_engine.workflow.snowball import process_snowball_page
-    from slr_engine.workflow.v2 import process_v2_page
-    from slr_engine.workflow.synthesis import process_synthesis_batch, process_synthesis_merge
+    from slr_engine.workflows.search.discovery import process_openalex_page
+    from slr_engine.workflows.search.source_adapters import process_semantic_scholar_page
+    from slr_engine.ai.rag import process_rag
+    from slr_engine.ai.evidence_graph import process_graph_pair
+    from slr_engine.ai.retrieval import process_document_index
+    from slr_engine.ai.evaluation.retrieval_evaluation import process_retrieval_evaluation
+    from slr_engine.workflows.screening.automation import process_v1_paper
+    from slr_engine.workflows.extraction.extraction import process_evidence_page
+    from slr_engine.ai.agents.critic import process_critique
+    from slr_engine.workflows.search.snowball import process_snowball_page
+    from slr_engine.workflows.screening.v2 import process_v2_page
+    from slr_engine.workflows.synthesis.synthesis import process_synthesis_batch, process_synthesis_merge
     from slr_engine.core.jobs import enqueue
 
     root = Path(os.environ.get("SLR_ENGINE_DATA", Path.home() / "SLR-Engine"))

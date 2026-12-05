@@ -6,7 +6,7 @@ import time
 
 from slr_engine.core.backup import restore
 from slr_engine.core.store import open_store
-from slr_engine.workflow.snapshot import get_snapshot
+from slr_engine.workflows.reporting.snapshot import get_snapshot
 from tests.support.processes import ROOT, available_port, start_test_app
 
 

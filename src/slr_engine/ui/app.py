@@ -9,17 +9,17 @@ import streamlit as st
 
 from slr_engine.core.store import create_project, list_projects, open_store
 from slr_engine.core.jobs import interactive_model_lease, list_project_jobs, pause_job, resume_job
-from slr_engine.workflow.crosscheck import create_v1_packet, import_v1_reviews
-from slr_engine.workflow.discovery import authorize_imported_search, import_records, list_papers, list_searches, parse_import, pause_search, resolve_source_error, resume_search, start_openalex_search, verify_legacy_source
-from slr_engine.workflow.dedup import list_candidates, resolve_candidate
-from slr_engine.workflow.evidence import latest_evidence_candidates
-from slr_engine.workflow.protocol import amend_protocol, approve_protocol, export_protocol, import_protocol, list_protocols, save_draft, suggest_protocol_recorded
-from slr_engine.workflow.exporting import export_snapshot
-from slr_engine.workflow.quality import readiness
-from slr_engine.workflow.stages import STAGES, latest_reviews, project_overview, record_review, review_freshness
-from slr_engine.workflow.synthesis import list_claims, list_gaps, retract_claim, save_claim, save_gap
-from slr_engine.workflow.snapshot import create_snapshot, get_snapshot
-from slr_engine.workflow.review_notes import CATEGORIES, list_review_notes, save_review_note
+from slr_engine.workflows.screening.crosscheck import create_v1_packet, import_v1_reviews
+from slr_engine.workflows.search.discovery import authorize_imported_search, import_records, list_papers, list_searches, parse_import, pause_search, resolve_source_error, resume_search, start_openalex_search, verify_legacy_source
+from slr_engine.workflows.search.dedup import list_candidates, resolve_candidate
+from slr_engine.workflows.extraction.evidence import latest_evidence_candidates
+from slr_engine.workflows.protocol import amend_protocol, approve_protocol, export_protocol, import_protocol, list_protocols, save_draft, suggest_protocol_recorded
+from slr_engine.workflows.reporting.exporting import export_snapshot
+from slr_engine.workflows.reporting.quality import readiness
+from slr_engine.workflows.review.stages import STAGES, latest_reviews, project_overview, record_review, review_freshness
+from slr_engine.workflows.synthesis.synthesis import list_claims, list_gaps, retract_claim, save_claim, save_gap
+from slr_engine.workflows.reporting.snapshot import create_snapshot, get_snapshot
+from slr_engine.workflows.review.review_notes import CATEGORIES, list_review_notes, save_review_note
 
 from slr_engine.ui.panels import (screening_form, document_form, v2_panel, evidence_form, bulk_extraction_panel,
                                   automation_panel, snowball_panel, crosscheck_panel,
@@ -328,7 +328,7 @@ def main():
                 except Exception as exc:
                     st.error(f"Không hoàn thành truy vấn: {exc}")
             with st.expander("Tìm trên Semantic Scholar"):
-                from slr_engine.workflow.source_adapters import start_source_search
+                from slr_engine.workflows.search.source_adapters import start_source_search
                 semantic_default = ((active_protocol.get("source_queries") or {}).get("Semantic Scholar")
                                     or active_protocol.get("search_string") or "")
                 semantic_query = st.text_input("Truy vấn Semantic Scholar", value=semantic_default)
@@ -450,7 +450,7 @@ def main():
                     (project_id, revision),
                 ).fetchone()
                 if full_run:
-                    from slr_engine.workflow.active_learning import prioritize_v1
+                    from slr_engine.ai.active_learning import prioritize_v1
                     try:
                         prioritized = prioritize_v1(db, full_run[0])
                         paper_choices = [paper_id for paper_id in prioritized if paper_id in paper_lookup]
@@ -590,7 +590,7 @@ def main():
             jobs = list_project_jobs(db, project_id)
             st.dataframe(jobs, hide_index=True, use_container_width=True)
             if jobs:
-                from slr_engine.workflow.agent_runs import agent_result
+                from slr_engine.ai.agents.agent_runs import agent_result
                 with st.expander("Chi tiết tác vụ theo vai trò"):
                     selected_job = st.selectbox("Tác vụ để kiểm tra", [job["id"] for job in jobs])
                     st.json(agent_result(db, selected_job))

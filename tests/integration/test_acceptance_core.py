@@ -10,23 +10,23 @@ import pytest
 
 from slr_engine.core.backup import backup, restore
 from slr_engine.core.store import create_project, list_projects, open_store
-from slr_engine.workflow.automation import (approve_pilot, create_screening_run, evaluate_assessment,
+from slr_engine.workflows.screening.automation import (approve_pilot, create_screening_run, evaluate_assessment,
                                            freeze_screening_input, pilot_report, process_v1_paper,
                                            save_reference, start_pilot)
-from slr_engine.workflow.crosscheck import create_v1_packet, import_v1_reviews, resolve_conflict, save_evidence_review
-from slr_engine.workflow.dedup import list_candidates, resolve_candidate
-from slr_engine.workflow.discovery import import_records, list_papers, parse_import, search_openalex
-from slr_engine.workflow.documents import attach_pdf, latest_document
-from slr_engine.workflow.evidence import evidence_for, save_evidence
-from slr_engine.workflow.exporting import export_snapshot
-from slr_engine.workflow.protocol import amend_protocol, approve_protocol, get_protocol, save_draft
-from slr_engine.workflow.quality import compute_prisma, quality_gates
-from slr_engine.workflow.screening import current_v2, decide, propose_v1
-from slr_engine.workflow.snapshot import create_snapshot, get_snapshot
-from slr_engine.workflow.snowball import approve_seed, import_snowball
-from slr_engine.workflow.stages import latest_reviews, record_review, review_freshness
-from slr_engine.workflow.synthesis import save_claim
-from slr_engine.workflow.team_import import import_contribution
+from slr_engine.workflows.screening.crosscheck import create_v1_packet, import_v1_reviews, resolve_conflict, save_evidence_review
+from slr_engine.workflows.search.dedup import list_candidates, resolve_candidate
+from slr_engine.workflows.search.discovery import import_records, list_papers, parse_import, search_openalex
+from slr_engine.workflows.extraction.documents import attach_pdf, latest_document
+from slr_engine.workflows.extraction.evidence import evidence_for, save_evidence
+from slr_engine.workflows.reporting.exporting import export_snapshot
+from slr_engine.workflows.protocol import amend_protocol, approve_protocol, get_protocol, save_draft
+from slr_engine.workflows.reporting.quality import compute_prisma, quality_gates
+from slr_engine.workflows.screening.screening import current_v2, decide, propose_v1
+from slr_engine.workflows.reporting.snapshot import create_snapshot, get_snapshot
+from slr_engine.workflows.search.snowball import approve_seed, import_snowball
+from slr_engine.workflows.review.stages import latest_reviews, record_review, review_freshness
+from slr_engine.workflows.synthesis.synthesis import save_claim
+from slr_engine.workflows.review.team_import import import_contribution
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "slr"
 QUOTE = "Recall was 0.8 on the synthetic benchmark."
