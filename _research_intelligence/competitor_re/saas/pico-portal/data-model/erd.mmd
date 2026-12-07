@@ -1,0 +1,10 @@
+erDiagram
+    E-001 ||--o{ E-002 : member_with_role
+    E-002 ||--o{ E-003 : uploads_batch
+    E-003 ||--o{ E-004 : yields_cite
+    E-004 ||--o{ E-005 : receives_votes
+    E-002 ||--o{ E-006 : defines_tags
+    E-004 }o--o{ E-006 : tagged_with
+    E-002 ||--o{ E-007 : defines_questions
+    E-004 ||--o{ E-008 : assessed_by
+    E-007 ||--o{ E-008 : instantiated_in

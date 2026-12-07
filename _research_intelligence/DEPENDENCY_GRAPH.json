@@ -1,0 +1,2125 @@
+{
+  "generated_at_utc": "2026-12-06T14:46:38Z",
+  "summary": {
+    "total_python_files_indexed": 107,
+    "src_python_files": 63,
+    "test_python_files": 44,
+    "total_internal_import_edges": 363,
+    "src_to_src_import_edges": 173,
+    "unused_declared_direct_dependencies": [
+      "pydantic",
+      "pyyaml"
+    ],
+    "src_external_import_counts": {
+      "datetime": 31,
+      "uuid": 31,
+      "json": 30,
+      "hashlib": 18,
+      "httpx": 15,
+      "re": 9,
+      "pathlib": 9,
+      "os": 7,
+      "streamlit": 6,
+      "math": 5,
+      "sqlite3": 4,
+      "urllib": 4,
+      "dataclasses": 4,
+      "csv": 4,
+      "io": 4,
+      "contextlib": 3,
+      "sklearn": 2,
+      "zipfile": 2,
+      "typing": 2,
+      "theme": 2,
+      "random": 2,
+      "argparse": 1,
+      "shutil": 1,
+      "tempfile": 1,
+      "ctypes": 1,
+      "time": 1,
+      "context": 1,
+      "html": 1,
+      "base64": 1,
+      "functools": 1,
+      "ipaddress": 1,
+      "pymupdf": 1,
+      "socket": 1,
+      "__future__": 1,
+      "bibtexparser": 1,
+      "decimal": 1,
+      "rapidfuzz": 1,
+      "rispy": 1,
+      "unicodedata": 1
+    },
+    "top_fan_in_src_modules": [
+      [
+        "src/slr_engine/workflows/protocol.py",
+        19
+      ],
+      [
+        "src/slr_engine/core/jobs.py",
+        16
+      ],
+      [
+        "src/slr_engine/core/endpoints.py",
+        15
+      ],
+      [
+        "src/slr_engine/core/ollama.py",
+        11
+      ],
+      [
+        "src/slr_engine/workflows/extraction/documents.py",
+        11
+      ],
+      [
+        "src/slr_engine/workflows/screening/screening.py",
+        8
+      ],
+      [
+        "src/slr_engine/workflows/synthesis/synthesis.py",
+        7
+      ],
+      [
+        "src/slr_engine/workflows/reporting/snapshot.py",
+        7
+      ],
+      [
+        "src/slr_engine/workflows/search/discovery.py",
+        7
+      ],
+      [
+        "src/slr_engine/workflows/reporting/quality.py",
+        6
+      ],
+      [
+        "src/slr_engine/ai/retrieval.py",
+        5
+      ],
+      [
+        "src/slr_engine/core/store.py",
+        4
+      ]
+    ],
+    "top_fan_out_src_modules": [
+      [
+        "src/slr_engine/ui/app.py",
+        24
+      ],
+      [
+        "src/slr_engine/ui/panels.py",
+        23
+      ],
+      [
+        "src/slr_engine/core/worker.py",
+        14
+      ],
+      [
+        "src/slr_engine/ai/rag.py",
+        8
+      ],
+      [
+        "src/slr_engine/workflows/screening/v2.py",
+        8
+      ],
+      [
+        "src/slr_engine/ai/evaluation/retrieval_evaluation.py",
+        7
+      ],
+      [
+        "src/slr_engine/workflows/extraction/extraction.py",
+        7
+      ],
+      [
+        "src/slr_engine/workflows/synthesis/synthesis.py",
+        7
+      ],
+      [
+        "src/slr_engine/ai/evidence_graph.py",
+        6
+      ],
+      [
+        "src/slr_engine/ai/agents/critic.py",
+        5
+      ],
+      [
+        "src/slr_engine/ai/retrieval.py",
+        5
+      ],
+      [
+        "src/slr_engine/workflows/review/stages.py",
+        5
+      ]
+    ]
+  },
+  "edges": [
+    {
+      "source": "src/slr_engine/ai/active_learning.py",
+      "target": "src/slr_engine/ai/evaluation/evaluation_sets.py"
+    },
+    {
+      "source": "src/slr_engine/ai/agents/critic.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/ai/agents/critic.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/ai/agents/critic.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/ai/agents/critic.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/ai/agents/critic.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/ai_evaluation.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/ai_evaluation.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/evaluation_sets.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/retrieval_evaluation.py",
+      "target": "src/slr_engine/ai/reranking.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/retrieval_evaluation.py",
+      "target": "src/slr_engine/ai/retrieval.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/retrieval_evaluation.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/retrieval_evaluation.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/retrieval_evaluation.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/retrieval_evaluation.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evaluation/retrieval_evaluation.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evidence_graph.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evidence_graph.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evidence_graph.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evidence_graph.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evidence_graph.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "src/slr_engine/ai/evidence_graph.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "src/slr_engine/ai/rag.py",
+      "target": "src/slr_engine/ai/evidence_graph.py"
+    },
+    {
+      "source": "src/slr_engine/ai/rag.py",
+      "target": "src/slr_engine/ai/reranking.py"
+    },
+    {
+      "source": "src/slr_engine/ai/rag.py",
+      "target": "src/slr_engine/ai/retrieval.py"
+    },
+    {
+      "source": "src/slr_engine/ai/rag.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/ai/rag.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/ai/rag.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/ai/rag.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "src/slr_engine/ai/rag.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "src/slr_engine/ai/reranking.py",
+      "target": "src/slr_engine/ai/retrieval.py"
+    },
+    {
+      "source": "src/slr_engine/ai/reranking.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/ai/reranking.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/ai/retrieval.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/ai/retrieval.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/ai/retrieval.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/ai/retrieval.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/ai/retrieval.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/core/backup.py",
+      "target": "src/slr_engine/core/paths.py"
+    },
+    {
+      "source": "src/slr_engine/core/ollama.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/core/store.py",
+      "target": "src/slr_engine/core/paths.py"
+    },
+    {
+      "source": "src/slr_engine/core/store.py",
+      "target": "src/slr_engine/core/schema.py"
+    },
+    {
+      "source": "src/slr_engine/core/store.py",
+      "target": "src/slr_engine/core/types.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/ai/agents/critic.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/ai/evaluation/retrieval_evaluation.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/ai/evidence_graph.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/ai/rag.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/ai/retrieval.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/workflows/extraction/extraction.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/workflows/screening/automation.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/workflows/screening/v2.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/workflows/search/snowball.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/workflows/search/source_adapters.py"
+    },
+    {
+      "source": "src/slr_engine/core/worker.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ai/active_learning.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ai/agents/agent_runs.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ui/mac/components.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ui/mac/context.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ui/mac/header.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ui/mac/screens.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ui/mac/shell.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ui/mac/theme.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ui/panels.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/ui/protocol_inputs.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/reporting/exporting.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/review/review_notes.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/review/stages.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/screening/crosscheck.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/search/dedup.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/search/source_adapters.py"
+    },
+    {
+      "source": "src/slr_engine/ui/app.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/ai/active_learning.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/ai/agents/critic.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/ai/evaluation/ai_evaluation.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/ai/evaluation/evaluation_sets.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/ai/evaluation/retrieval_evaluation.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/ai/evidence_graph.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/ai/rag.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/ai/retrieval.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/ui/mac/shell.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/extraction/extraction.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/review/team_import.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/screening/automation.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/screening/crosscheck.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/screening/v2.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/search/snowball.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/synthesis/rubric.py"
+    },
+    {
+      "source": "src/slr_engine/ui/panels.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/documents.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/evidence.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/evidence.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/evidence.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/extraction.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/extraction.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/extraction.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/extraction.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/extraction.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/extraction.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/extraction/extraction.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/protocol.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/protocol.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/protocol.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/reporting/exporting.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/reporting/exporting.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/reporting/exporting.py",
+      "target": "src/slr_engine/workflows/review/review_notes.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/reporting/snapshot.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/reporting/snapshot.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/review_notes.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/stages.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/stages.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/stages.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/stages.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/stages.py",
+      "target": "src/slr_engine/workflows/search/snowball.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/team_import.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/team_import.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/team_import.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/team_import.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/review/team_import.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/automation.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/automation.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/automation.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/automation.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/crosscheck.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/crosscheck.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/crosscheck.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/screening.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/screening.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/screening.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/v2.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/v2.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/v2.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/v2.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/v2.py",
+      "target": "src/slr_engine/workflows/extraction/extraction.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/v2.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/v2.py",
+      "target": "src/slr_engine/workflows/screening/automation.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/screening/v2.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/discovery.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/discovery.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/discovery.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/snowball.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/snowball.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/snowball.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/snowball.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/source_adapters.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/source_adapters.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/source_adapters.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/source_adapters.py",
+      "target": "src/slr_engine/workflows/search/boolean_ast.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/search/source_adapters.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/synthesis/rubric.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/synthesis/rubric.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/synthesis/synthesis.py",
+      "target": "src/slr_engine/core/endpoints.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/synthesis/synthesis.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/synthesis/synthesis.py",
+      "target": "src/slr_engine/core/ollama.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/synthesis/synthesis.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/synthesis/synthesis.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/synthesis/synthesis.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "src/slr_engine/workflows/synthesis/synthesis.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/conftest.py",
+      "target": "tests/support/fake_services.py"
+    },
+    {
+      "source": "tests/e2e/conftest.py",
+      "target": "tests/support/processes.py"
+    },
+    {
+      "source": "tests/e2e/test_acceptance_ui.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/e2e/test_acceptance_ui.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "tests/e2e/test_acceptance_ui.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/e2e/test_acceptance_ui.py",
+      "target": "tests/support/processes.py"
+    },
+    {
+      "source": "tests/e2e/test_classic_ai_workflow.py",
+      "target": "src/slr_engine/ai/__init__.py"
+    },
+    {
+      "source": "tests/e2e/test_classic_ai_workflow.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/e2e/test_classic_ai_workflow.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "tests/e2e/test_classic_ai_workflow.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/e2e/test_classic_ai_workflow.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/e2e/test_classic_ai_workflow.py",
+      "target": "tests/support/processes.py"
+    },
+    {
+      "source": "tests/e2e/test_classic_rq_pipeline.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/e2e/test_classic_rq_pipeline.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/e2e/test_classic_rq_pipeline.py",
+      "target": "tests/support/processes.py"
+    },
+    {
+      "source": "tests/e2e/test_mac_shell.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/e2e/test_mac_shell.py",
+      "target": "tests/e2e/test_acceptance_ui.py"
+    },
+    {
+      "source": "tests/e2e/test_mac_shell.py",
+      "target": "tests/support/processes.py"
+    },
+    {
+      "source": "tests/e2e/test_official_workspace.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/e2e/test_official_workspace.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "tests/e2e/test_official_workspace.py",
+      "target": "src/slr_engine/workflows/review/stages.py"
+    },
+    {
+      "source": "tests/e2e/test_official_workspace.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/e2e/test_official_workspace.py",
+      "target": "tests/e2e/test_acceptance_ui.py"
+    },
+    {
+      "source": "tests/e2e/test_official_workspace.py",
+      "target": "tests/support/processes.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_acquisition.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_acquisition.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_acquisition.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_acquisition.py",
+      "target": "src/slr_engine/workflows/search/source_adapters.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_acquisition.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_active_learning.py",
+      "target": "src/slr_engine/ai/active_learning.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_active_learning.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_active_learning.py",
+      "target": "src/slr_engine/workflows/screening/automation.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_active_learning.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_active_learning.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_active_learning.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_benchmark_workflow.py",
+      "target": "src/slr_engine/ai/evaluation/ai_evaluation.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_benchmark_workflow.py",
+      "target": "src/slr_engine/ai/evaluation/evaluation_sets.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_benchmark_workflow.py",
+      "target": "src/slr_engine/ai/evaluation/retrieval_evaluation.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_benchmark_workflow.py",
+      "target": "src/slr_engine/ai/retrieval.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_benchmark_workflow.py",
+      "target": "src/slr_engine/core/worker.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_benchmark_workflow.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_benchmark_workflow.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_benchmark_workflow.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_benchmark_workflow.py",
+      "target": "tests/support/processes.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/reporting/exporting.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/review/stages.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/screening/crosscheck.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_end_to_end.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_eval_sets.py",
+      "target": "src/slr_engine/ai/evaluation/evaluation_sets.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_eval_sets.py",
+      "target": "src/slr_engine/workflows/search/dedup.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_eval_sets.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_eval_sets.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_evaluation.py",
+      "target": "src/slr_engine/ai/__init__.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_evaluation.py",
+      "target": "src/slr_engine/ai/evaluation/ai_evaluation.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_evaluation.py",
+      "target": "src/slr_engine/ai/evaluation/evaluation_sets.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_evaluation.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_evaluation.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_extraction_workflow.py",
+      "target": "src/slr_engine/ai/evaluation/ai_evaluation.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_extraction_workflow.py",
+      "target": "src/slr_engine/ai/evaluation/evaluation_sets.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_extraction_workflow.py",
+      "target": "src/slr_engine/core/worker.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_extraction_workflow.py",
+      "target": "src/slr_engine/workflows/extraction/extraction.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_extraction_workflow.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_extraction_workflow.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_graph.py",
+      "target": "src/slr_engine/ai/__init__.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_graph.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_graph.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_graph.py",
+      "target": "src/slr_engine/workflows/reporting/exporting.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_graph.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_graph.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_graph.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_graph.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_graph.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_live_ollama.py",
+      "target": "src/slr_engine/ai/__init__.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_live_ollama.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_live_ollama.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_live_ollama.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_live_ollama.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/ai/__init__.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/ai/evaluation/ai_evaluation.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/ai/evaluation/evaluation_sets.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/ai/evaluation/retrieval_evaluation.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/ai/retrieval.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/core/worker.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/workflows/extraction/extraction.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/workflows/screening/automation.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_measured_workflow.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_model_identity.py",
+      "target": "src/slr_engine/core/__init__.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_rag.py",
+      "target": "src/slr_engine/ai/__init__.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_rag.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_rag.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_rag.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_rag.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_rag.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_reranking.py",
+      "target": "src/slr_engine/ai/__init__.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_reranking.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_retrieval.py",
+      "target": "src/slr_engine/ai/__init__.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_retrieval.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_retrieval.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/ai/agents/agent_runs.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/ai/agents/critic.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/core/worker.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/workflows/screening/v2.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/integration/ai/test_ai_roles.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/integration/core/test_recovery.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "tests/integration/core/test_recovery.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/integration/core/test_recovery.py",
+      "target": "src/slr_engine/core/worker.py"
+    },
+    {
+      "source": "tests/integration/core/test_recovery.py",
+      "target": "tests/support/crash_worker.py"
+    },
+    {
+      "source": "tests/integration/core/test_recovery.py",
+      "target": "tests/support/processes.py"
+    },
+    {
+      "source": "tests/integration/core/test_repository_compatibility.py",
+      "target": "src/slr_engine/core/backup.py"
+    },
+    {
+      "source": "tests/integration/core/test_repository_compatibility.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/integration/core/test_repository_compatibility.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/core/test_repository_compatibility.py",
+      "target": "tests/support/processes.py"
+    },
+    {
+      "source": "tests/integration/core/test_scale.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "tests/integration/core/test_scale.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/integration/core/test_scale.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "tests/integration/core/test_scale.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/core/backup.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/reporting/exporting.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/review/stages.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/review/team_import.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/screening/automation.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/screening/crosscheck.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/search/dedup.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/search/snowball.py"
+    },
+    {
+      "source": "tests/integration/test_acceptance_core.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "tests/support/crash_worker.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/support/crash_worker.py",
+      "target": "src/slr_engine/core/worker.py"
+    },
+    {
+      "source": "tests/unit/core/test_boolean_and_transcription_fixes.py",
+      "target": "src/slr_engine/core/backup.py"
+    },
+    {
+      "source": "tests/unit/core/test_boolean_and_transcription_fixes.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/unit/core/test_boolean_and_transcription_fixes.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/unit/core/test_boolean_and_transcription_fixes.py",
+      "target": "src/slr_engine/workflows/search/boolean_ast.py"
+    },
+    {
+      "source": "tests/unit/core/test_boolean_and_transcription_fixes.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/unit/core/test_boolean_and_transcription_fixes.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/unit/core/test_project.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "src/slr_engine/ai/__init__.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "src/slr_engine/workflows/extraction/evidence.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "src/slr_engine/workflows/reporting/quality.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "src/slr_engine/workflows/reporting/snapshot.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "src/slr_engine/workflows/review/stages.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "src/slr_engine/workflows/synthesis/synthesis.py"
+    },
+    {
+      "source": "tests/unit/core/test_quality_and_fts_fixes.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/core/backup.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/core/jobs.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/core/store.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/core/worker.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/workflows/extraction/documents.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/workflows/protocol.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/workflows/review/stages.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/workflows/screening/screening.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/workflows/search/discovery.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/workflows/search/snowball.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "src/slr_engine/workflows/search/source_adapters.py"
+    },
+    {
+      "source": "tests/unit/core/test_worker_and_backup_fixes.py",
+      "target": "tests/integration/test_acceptance_core.py"
+    },
+    {
+      "source": "tests/unit/ui/test_mac_assets.py",
+      "target": "src/slr_engine/ui/__init__.py"
+    },
+    {
+      "source": "tests/unit/ui/test_mac_assets.py",
+      "target": "src/slr_engine/ui/mac/__init__.py"
+    },
+    {
+      "source": "tests/unit/ui/test_mac_context.py",
+      "target": "src/slr_engine/ui/mac/__init__.py"
+    },
+    {
+      "source": "tests/unit/ui/test_mac_context.py",
+      "target": "src/slr_engine/ui/mac/context.py"
+    },
+    {
+      "source": "tests/unit/ui/test_mac_screens.py",
+      "target": "src/slr_engine/ui/mac/screens.py"
+    }
+  ],
+  "external_imports_by_file": {
+    "src/slr_engine/__init__.py": [],
+    "src/slr_engine/ai/__init__.py": [],
+    "src/slr_engine/ai/active_learning.py": [
+      "datetime",
+      "json",
+      "sklearn",
+      "uuid"
+    ],
+    "src/slr_engine/ai/agents/__init__.py": [],
+    "src/slr_engine/ai/agents/agent_runs.py": [
+      "json"
+    ],
+    "src/slr_engine/ai/agents/critic.py": [
+      "datetime",
+      "hashlib",
+      "httpx",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/ai/evaluation/__init__.py": [],
+    "src/slr_engine/ai/evaluation/ai_evaluation.py": [
+      "datetime",
+      "hashlib",
+      "json",
+      "sklearn",
+      "uuid"
+    ],
+    "src/slr_engine/ai/evaluation/evaluation_sets.py": [
+      "datetime",
+      "hashlib",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/ai/evaluation/retrieval_evaluation.py": [
+      "datetime",
+      "hashlib",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/ai/evidence_graph.py": [
+      "datetime",
+      "hashlib",
+      "httpx",
+      "json",
+      "math",
+      "re",
+      "uuid"
+    ],
+    "src/slr_engine/ai/rag.py": [
+      "datetime",
+      "hashlib",
+      "httpx",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/ai/reranking.py": [
+      "datetime",
+      "hashlib",
+      "httpx",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/ai/retrieval.py": [
+      "contextlib",
+      "datetime",
+      "hashlib",
+      "httpx",
+      "json",
+      "math",
+      "re",
+      "sqlite3",
+      "uuid"
+    ],
+    "src/slr_engine/core/__init__.py": [],
+    "src/slr_engine/core/backup.py": [
+      "argparse",
+      "contextlib",
+      "pathlib",
+      "shutil",
+      "sqlite3",
+      "tempfile",
+      "uuid",
+      "zipfile"
+    ],
+    "src/slr_engine/core/endpoints.py": [
+      "os",
+      "urllib"
+    ],
+    "src/slr_engine/core/jobs.py": [
+      "contextlib",
+      "datetime",
+      "hashlib",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/core/ollama.py": [
+      "httpx"
+    ],
+    "src/slr_engine/core/paths.py": [
+      "os",
+      "pathlib"
+    ],
+    "src/slr_engine/core/schema.py": [
+      "sqlite3"
+    ],
+    "src/slr_engine/core/store.py": [
+      "pathlib",
+      "sqlite3",
+      "uuid"
+    ],
+    "src/slr_engine/core/types.py": [
+      "dataclasses",
+      "typing"
+    ],
+    "src/slr_engine/core/worker.py": [
+      "ctypes",
+      "datetime",
+      "json",
+      "os",
+      "pathlib",
+      "time"
+    ],
+    "src/slr_engine/ui/__init__.py": [],
+    "src/slr_engine/ui/app.py": [
+      "datetime",
+      "json",
+      "os",
+      "pathlib",
+      "streamlit"
+    ],
+    "src/slr_engine/ui/mac/__init__.py": [],
+    "src/slr_engine/ui/mac/components.py": [
+      "streamlit",
+      "theme"
+    ],
+    "src/slr_engine/ui/mac/context.py": [
+      "dataclasses"
+    ],
+    "src/slr_engine/ui/mac/header.py": [
+      "context",
+      "streamlit",
+      "theme"
+    ],
+    "src/slr_engine/ui/mac/screens.py": [
+      "dataclasses"
+    ],
+    "src/slr_engine/ui/mac/shell.py": [
+      "html",
+      "streamlit"
+    ],
+    "src/slr_engine/ui/mac/theme.py": [
+      "base64",
+      "functools",
+      "pathlib",
+      "streamlit"
+    ],
+    "src/slr_engine/ui/panels.py": [
+      "json",
+      "pathlib",
+      "random",
+      "streamlit"
+    ],
+    "src/slr_engine/ui/protocol_inputs.py": [],
+    "src/slr_engine/workflows/__init__.py": [],
+    "src/slr_engine/workflows/extraction/__init__.py": [],
+    "src/slr_engine/workflows/extraction/documents.py": [
+      "datetime",
+      "hashlib",
+      "httpx",
+      "ipaddress",
+      "json",
+      "os",
+      "pathlib",
+      "pymupdf",
+      "socket",
+      "urllib",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/extraction/evidence.py": [
+      "datetime",
+      "math",
+      "re",
+      "urllib",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/extraction/extraction.py": [
+      "datetime",
+      "hashlib",
+      "httpx",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/protocol.py": [
+      "datetime",
+      "hashlib",
+      "httpx",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/reporting/__init__.py": [],
+    "src/slr_engine/workflows/reporting/exporting.py": [
+      "csv",
+      "datetime",
+      "hashlib",
+      "io",
+      "json",
+      "uuid",
+      "zipfile"
+    ],
+    "src/slr_engine/workflows/reporting/quality.py": [
+      "json",
+      "math",
+      "re"
+    ],
+    "src/slr_engine/workflows/reporting/snapshot.py": [
+      "datetime",
+      "hashlib",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/review/__init__.py": [],
+    "src/slr_engine/workflows/review/review_notes.py": [
+      "datetime",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/review/stages.py": [
+      "datetime",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/review/team_import.py": [
+      "datetime",
+      "hashlib",
+      "json",
+      "re",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/screening/__init__.py": [],
+    "src/slr_engine/workflows/screening/automation.py": [
+      "csv",
+      "datetime",
+      "hashlib",
+      "httpx",
+      "io",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/screening/crosscheck.py": [
+      "csv",
+      "datetime",
+      "io",
+      "json",
+      "math",
+      "random",
+      "re",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/screening/screening.py": [
+      "datetime",
+      "httpx",
+      "json",
+      "urllib",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/screening/v2.py": [
+      "datetime",
+      "httpx",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/search/__init__.py": [],
+    "src/slr_engine/workflows/search/boolean_ast.py": [
+      "__future__",
+      "dataclasses",
+      "typing"
+    ],
+    "src/slr_engine/workflows/search/dedup.py": [
+      "datetime",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/search/discovery.py": [
+      "bibtexparser",
+      "csv",
+      "datetime",
+      "decimal",
+      "hashlib",
+      "httpx",
+      "io",
+      "json",
+      "os",
+      "pathlib",
+      "rapidfuzz",
+      "re",
+      "rispy",
+      "unicodedata",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/search/snowball.py": [
+      "datetime",
+      "json",
+      "re",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/search/source_adapters.py": [
+      "datetime",
+      "httpx",
+      "json",
+      "os",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/synthesis/__init__.py": [],
+    "src/slr_engine/workflows/synthesis/rubric.py": [
+      "datetime",
+      "json",
+      "uuid"
+    ],
+    "src/slr_engine/workflows/synthesis/synthesis.py": [
+      "datetime",
+      "hashlib",
+      "httpx",
+      "json",
+      "re",
+      "uuid"
+    ],
+    "tests/__init__.py": [],
+    "tests/conftest.py": [
+      "pytest"
+    ],
+    "tests/e2e/conftest.py": [
+      "pytest"
+    ],
+    "tests/e2e/test_acceptance_ui.py": [
+      "json",
+      "pathlib",
+      "playwright",
+      "pytest",
+      "time",
+      "zipfile"
+    ],
+    "tests/e2e/test_classic_ai_workflow.py": [
+      "json",
+      "playwright",
+      "time"
+    ],
+    "tests/e2e/test_classic_rq_pipeline.py": [
+      "csv",
+      "hashlib",
+      "io",
+      "json",
+      "playwright",
+      "pymupdf",
+      "time",
+      "zipfile"
+    ],
+    "tests/e2e/test_mac_shell.py": [
+      "os",
+      "pathlib",
+      "playwright"
+    ],
+    "tests/e2e/test_official_workspace.py": [
+      "playwright",
+      "pytest",
+      "urllib"
+    ],
+    "tests/integration/ai/__init__.py": [],
+    "tests/integration/ai/test_ai_acquisition.py": [
+      "pytest"
+    ],
+    "tests/integration/ai/test_ai_active_learning.py": [
+      "sklearn"
+    ],
+    "tests/integration/ai/test_ai_benchmark_workflow.py": [
+      "json"
+    ],
+    "tests/integration/ai/test_ai_end_to_end.py": [
+      "csv",
+      "hashlib",
+      "io",
+      "json",
+      "zipfile"
+    ],
+    "tests/integration/ai/test_ai_eval_sets.py": [
+      "json",
+      "pytest"
+    ],
+    "tests/integration/ai/test_ai_evaluation.py": [
+      "hashlib",
+      "json",
+      "pytest"
+    ],
+    "tests/integration/ai/test_ai_extraction_workflow.py": [
+      "json"
+    ],
+    "tests/integration/ai/test_ai_graph.py": [
+      "io",
+      "json",
+      "zipfile"
+    ],
+    "tests/integration/ai/test_ai_live_ollama.py": [
+      "os",
+      "pytest"
+    ],
+    "tests/integration/ai/test_ai_measured_workflow.py": [
+      "json"
+    ],
+    "tests/integration/ai/test_ai_model_identity.py": [
+      "pytest"
+    ],
+    "tests/integration/ai/test_ai_rag.py": [
+      "json",
+      "pymupdf"
+    ],
+    "tests/integration/ai/test_ai_reranking.py": [
+      "httpx",
+      "json"
+    ],
+    "tests/integration/ai/test_ai_retrieval.py": [
+      "pytest"
+    ],
+    "tests/integration/ai/test_ai_roles.py": [
+      "json",
+      "pymupdf",
+      "pytest"
+    ],
+    "tests/integration/core/__init__.py": [],
+    "tests/integration/core/test_recovery.py": [
+      "os",
+      "subprocess",
+      "sys",
+      "time"
+    ],
+    "tests/integration/core/test_repository_compatibility.py": [
+      "hashlib",
+      "json",
+      "time"
+    ],
+    "tests/integration/core/test_scale.py": [
+      "json",
+      "time"
+    ],
+    "tests/integration/test_acceptance_core.py": [
+      "csv",
+      "io",
+      "json",
+      "pathlib",
+      "pytest",
+      "zipfile"
+    ],
+    "tests/support/__init__.py": [],
+    "tests/support/crash_worker.py": [
+      "os",
+      "pathlib"
+    ],
+    "tests/support/fake_services.py": [
+      "collections",
+      "http",
+      "json",
+      "threading",
+      "time",
+      "urllib"
+    ],
+    "tests/support/processes.py": [
+      "os",
+      "pathlib",
+      "socket",
+      "subprocess",
+      "sys",
+      "tempfile",
+      "time",
+      "urllib"
+    ],
+    "tests/unit/__init__.py": [],
+    "tests/unit/core/__init__.py": [],
+    "tests/unit/core/test_boolean_and_transcription_fixes.py": [
+      "__future__",
+      "pathlib",
+      "pytest"
+    ],
+    "tests/unit/core/test_harness_layout.py": [
+      "__future__",
+      "importlib",
+      "pathlib"
+    ],
+    "tests/unit/core/test_project.py": [
+      "pathlib",
+      "tempfile",
+      "unittest"
+    ],
+    "tests/unit/core/test_quality_and_fts_fixes.py": [
+      "__future__",
+      "sqlite3"
+    ],
+    "tests/unit/core/test_worker_and_backup_fixes.py": [
+      "__future__",
+      "httpx",
+      "pytest",
+      "zipfile"
+    ],
+    "tests/unit/ui/test_mac_assets.py": [
+      "pathlib",
+      "pytest",
+      "unittest"
+    ],
+    "tests/unit/ui/test_mac_context.py": [
+      "pytest"
+    ],
+    "tests/unit/ui/test_mac_distribution.py": [
+      "pathlib",
+      "subprocess",
+      "uuid",
+      "zipfile"
+    ],
+    "tests/unit/ui/test_mac_screens.py": [
+      "pytest"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 """Human review checkpoints for the research workflow."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from slr_engine.core.store import Store
@@ -21,11 +21,20 @@ def record_review(db: Store, project_id: str, revision: str, stage: str, status:
     if not actor.strip():
         raise ValueError("Cần tên người kiểm định.")
     record_id = str(uuid4())
+    now_dt = datetime.now(timezone.utc)
+    latest_in = _stage_input_timestamps(db, project_id, revision).get(stage, "")
+    if latest_in:
+        try:
+            in_dt = datetime.fromisoformat(latest_in)
+            if now_dt <= in_dt:
+                now_dt = in_dt + timedelta(microseconds=1)
+        except ValueError:
+            pass
     with db.connection:
         db.connection.execute(
             "INSERT INTO stage_reviews VALUES (?,?,?,?,?,?,?,?)",
             (record_id, project_id, revision, stage, status, actor.strip(), note.strip(),
-             datetime.now(timezone.utc).isoformat()),
+             now_dt.isoformat()),
         )
     return record_id
 
@@ -39,12 +48,7 @@ def latest_reviews(db: Store, project_id: str, revision: str) -> dict[str, dict]
             for stage, status, actor, note, created_at in rows}
 
 
-def review_freshness(db: Store, project_id: str, revision: str, reviews: dict | None = None) -> dict[str, bool]:
-    """Mark approved checkpoints that predate changed inputs, using stored timestamps."""
-    reviews = reviews if reviews is not None else latest_reviews(db, project_id, revision)
-    if not any(review.get("status") == "approved" for review in reviews.values()):
-        return {}
-
+def _stage_input_timestamps(db: Store, project_id: str, revision: str) -> dict[str, str]:
     def latest(sql, params=(project_id, revision)):
         return db.connection.execute(sql, params).fetchone()[0] or ""
 
@@ -98,11 +102,19 @@ def review_freshness(db: Store, project_id: str, revision: str, reviews: dict | 
         latest("""SELECT MAX(r.created_at) FROM ai_rag_runs r JOIN snapshots s ON s.id=r.snapshot_id
                   WHERE s.project_id=? AND s.protocol_id=?"""),
     )
-    inputs = {"discovery": discovery, "v1": max(discovery, v1), "v2": max(v1, v2, documents),
-              "snowball": snow, "evidence": max(v1, v2, documents, evidence, rubric),
-              "crosscheck": max(v1, v2, documents, evidence, crosscheck),
-              "quality": max(v1, v2, documents, evidence, rubric),
-              "synthesis": max(discovery, v1, v2, documents, evidence, synthesis)}
+    return {"discovery": discovery, "v1": max(discovery, v1), "v2": max(v1, v2, documents),
+            "snowball": snow, "evidence": max(v1, v2, documents, evidence, rubric),
+            "crosscheck": max(v1, v2, documents, evidence, crosscheck),
+            "quality": max(v1, v2, documents, evidence, rubric),
+            "synthesis": max(discovery, v1, v2, documents, evidence, synthesis)}
+
+
+def review_freshness(db: Store, project_id: str, revision: str, reviews: dict | None = None) -> dict[str, bool]:
+    """Mark approved checkpoints that predate changed inputs, using stored timestamps."""
+    reviews = reviews if reviews is not None else latest_reviews(db, project_id, revision)
+    if not any(review.get("status") == "approved" for review in reviews.values()):
+        return {}
+    inputs = _stage_input_timestamps(db, project_id, revision)
     # Windows clocks can assign identical timestamps to successive writes.
     # Treat equality conservatively as stale instead of overlooking new input.
     return {stage: bool(review.get("status") == "approved" and inputs.get(stage, "") and
@@ -173,3 +185,17 @@ def project_overview(db: Store, project_id: str, revision: str) -> dict:
             "v2_included": included, "v2_unavailable": unavailable,
             "papers_with_saved_evidence": evidence_papers, "reviews": reviews,
             "review_stale": review_freshness(db, project_id, revision, reviews)}
+
+
+def retry_workflow_job(db: Store, job: dict) -> None:
+    from slr_engine.core.jobs import resume_job
+    from slr_engine.workflows.search.discovery import resume_search
+    from slr_engine.workflows.search.snowball import set_citation_paused
+
+    if job["kind"] in ("openalex_page", "semantic_scholar_page", "pubmed_page", "europepmc_page", "clinicaltrials_page"):
+        resume_search(db, job["payload"]["batch_id"])
+    elif job["kind"] == "snowball_page":
+        set_citation_paused(db, job["payload"]["batch_id"], False)
+    else:
+        resume_job(db, job["id"])
+

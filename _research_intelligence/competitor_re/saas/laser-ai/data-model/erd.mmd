@@ -1,0 +1,15 @@
+erDiagram
+    E001_ORGANIZATION ||--o{ E002_USER_ROLE : has_members
+    E001_ORGANIZATION ||--o{ E003_PROJECT : owns_projects
+    E001_ORGANIZATION ||--o{ E010_VOCABULARY : owns_vocabularies
+    E003_PROJECT ||--o{ E004_REFERENCE : contains
+    E003_PROJECT ||--o{ E005_DUP_CLUSTER : deduplicates
+    E003_PROJECT ||--o{ E006_INSTRUCTION : configures
+    E003_PROJECT ||--o{ E009_DEF_FORM : defines
+    E003_PROJECT ||--o{ E012_REPORT : exports
+    E005_DUP_CLUSTER ||--o{ E004_REFERENCE : groups
+    E004_REFERENCE ||--o{ E007_SCREEN_DECISION : evaluated_by
+    E004_REFERENCE ||--o{ E008_PDF : attaches
+    E004_REFERENCE ||--o{ E011_EXTRACTED_ENTRY : yields
+    E008_PDF ||--o{ E011_EXTRACTED_ENTRY : anchors_span
+    E009_DEF_FORM }o--o{ E010_VOCABULARY : binds

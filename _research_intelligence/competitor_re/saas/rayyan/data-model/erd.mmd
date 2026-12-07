@@ -1,0 +1,9 @@
+erDiagram
+  REVIEW ||--o{ SEARCH : "has_many"
+  REVIEW ||--o{ ARTICLE : "has_many"
+  REVIEW ||--o{ STAGE : "has_many"
+  REVIEW ||--o{ CRITERION : "has_many"
+  SEARCH ||--o{ ARTICLE : "produces"
+  ARTICLE ||--o{ CUSTOMIZATION : "has_many"
+  ARTICLE ||--o{ FULLTEXT : "has_many"
+  STAGE ||--o{ CUSTOMIZATION : "scopes"

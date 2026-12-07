@@ -1,0 +1,9 @@
+erDiagram
+  REVIEW_SUBSCRIPTION ||--o{ REFERENCE_ITEM : "has_many"
+  REVIEW_SUBSCRIPTION ||--o{ CODING_TOOL : "has_many"
+  REVIEW_SUBSCRIPTION ||--o{ WORK_ASSIGNMENT : "has_many"
+  REVIEW_SUBSCRIPTION ||--o{ ML_LLM_RUN : "has_many"
+  CODING_TOOL ||--o{ CODE_NODE : "has_many"
+  CODE_NODE ||--o{ CODE_NODE : "parent_code_id"
+  REFERENCE_ITEM ||--o{ ITEM_CODING : "has_many"
+  CODE_NODE ||--o{ ITEM_CODING : "has_many"

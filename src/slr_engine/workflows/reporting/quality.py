@@ -1,5 +1,6 @@
 """Quality gates and PRISMA counts derived from a frozen snapshot."""
 
+import hashlib
 import math
 import json
 import re
@@ -234,7 +235,9 @@ def gap_report(content: dict) -> list[dict]:
     current = current_evidence(content)
     evidence = {row["id"]: row for row in current.values()}
     papers = {paper["id"]: paper for paper in content["papers"]}
-    limitation_field = (content["protocol"]["content"].get("quality_gates") or {}).get("limitations_field", "Hạn chế")
+    gates_cfg = content["protocol"]["content"].get("quality_gates") or {}
+    limitation_field = gates_cfg.get("limitations_field", "Hạn chế")
+    result_field = gates_cfg.get("result_field", "Kết quả")
     limitation_papers = {paper_id for (paper_id, field), row in current.items()
                          if field == limitation_field and row["value"].strip().upper() != "N/A"}
     reports = []
@@ -256,14 +259,36 @@ def gap_report(content: dict) -> list[dict]:
         count = len(author_groups)
         ratings = [current.get((paper_id, "Tin cậy"), {}).get("value", "").strip().casefold() for paper_id in paper_ids]
         high_or_medium = sum(value in ("cao", "vừa") for value in ratings)
+        verified_solved, unverified_solved = [], []
+        for item_id in solved_ids:
+            entry = evidence.get(item_id)
+            if not entry:
+                continue
+            pid = entry["paper_id"]
+            conf = current.get((pid, "Tin cậy"), {}).get("value", "").strip().casefold()
+            res_cell = current.get((pid, result_field), {})
+            has_num = bool(entry.get("numeric_result_verified") or res_cell.get("numeric_result_verified"))
+            if conf in ("cao", "vừa") and has_num:
+                verified_solved.append(item_id)
+            else:
+                unverified_solved.append(item_id)
+        low_conf = bool(count >= 3 and ratings and all(value == "thấp" for value in ratings))
+        gap_warnings = []
+        if low_conf:
+            gap_warnings.append("Nền yếu: toàn bộ bài ủng hộ khoảng trống có độ tin cậy Thấp.")
+        if unverified_solved:
+            gap_warnings.append("Có bằng chứng giải quyết gap chưa đạt Tin cậy >= Vừa hoặc chưa xác minh kết quả số.")
         reports.append({"id": gap["id"], "rq": gap["rq"], "statement": gap["statement"],
                         "gap_type": gap["gap_type"], "supporting_papers": len(paper_ids),
                         "distinct_author_groups": count, "authors_missing": missing_authors,
                         "papers_with_limitations": len(limitation_papers),
                         "supporting_high_or_medium": high_or_medium,
-                        "low_confidence_foundation": bool(count >= 3 and ratings and all(value == "thấp" for value in ratings)),
-                        "strength": "strong_candidate" if count >= 3 and not solved_ids else "weak_or_needs_review",
+                        "low_confidence_foundation": low_conf,
+                        "strength": "strong_candidate" if count >= 3 and not verified_solved else "weak_or_needs_review",
                         "counter_evidence_ids": counter_ids, "solved_evidence_ids": solved_ids,
+                        "verified_solved_evidence_ids": verified_solved,
+                        "unverified_solved_evidence_ids": unverified_solved,
+                        "warnings": gap_warnings,
                         "stale_evidence_ids": [item for item in support_ids + counter_ids + solved_ids if item not in evidence],
                         "feasibility": gap["feasibility"], "reviewer": gap["reviewer"]})
     return reports
@@ -376,13 +401,32 @@ def readiness(content: dict) -> dict:
     for stage, rows in inputs.items():
         review = latest_reviews.get((stage,), {})
         if review.get("status") == "approved" and any(
-            max(r.get("created_at") or "", r.get("updated_at") or "", r.get("resolved_at") or "") > review["created_at"]
+            max(r.get("created_at") or "", r.get("updated_at") or "", r.get("resolved_at") or "") >= review["created_at"]
             for r in rows
         ):
             problems.append(f"{stage}: dữ liệu đã thay đổi sau lần kiểm định.")
     gates = quality_gates(content)
     protocol_content = content["protocol"]["content"]
     effective = effective_decisions(content)
+    retraction_overrides = [
+        (note.get("note") or "").casefold()
+        for note in content.get("review_notes", [])
+        if note.get("category") == "retraction_override"
+    ]
+    for paper in content.get("papers", []):
+        paper_id = paper["id"]
+        if (paper.get("retraction_status") == "retracted"
+                and effective.get((paper_id, "V2"), {}).get("label") == "INCLUDE"
+                and effective.get((paper_id, "V1"), {}).get("label") in ("INCLUDE", "Unsure")):
+            doi_norm = re.sub(
+                r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)",
+                "",
+                (paper.get("doi") or "").strip(),
+                flags=re.I,
+            ).casefold()
+            pid_lower = paper_id.casefold()
+            if not any(pid_lower in text or (doi_norm and doi_norm in text) for text in retraction_overrides):
+                problems.append(f"Paper {paper_id} đã bị rút bài (retracted); cần ghi chú xử lý hoặc loại khỏi V2 INCLUDE.")
     for seed in content["seeds"]:
         decision = effective.get((seed["paper_id"], "V2"), {})
         if decision.get("label") != "INCLUDE":
@@ -602,3 +646,69 @@ def readiness(content: dict) -> dict:
                                             for batch in content["search_batches"]):
             problems.append("Chưa hoàn tất lượt tìm phản chứng được phê duyệt.")
     return {"ready": not problems, "problems": problems, "prisma": prisma, "gates": gates, "crosscheck": crosscheck}
+
+
+def living_review_delta(db, project_id: str, revision: str, pinned_snapshot_id: str) -> dict:
+    row = db.connection.execute(
+        "SELECT project_id, protocol_id, content, sha256, created_at FROM snapshots WHERE id=?",
+        (pinned_snapshot_id,),
+    ).fetchone()
+    if not row or row[0] != project_id or row[1] != revision:
+        raise ValueError("Snapshot không tồn tại hoặc không thuộc protocol.")
+    if hashlib.sha256(row[2].encode()).hexdigest() != row[3]:
+        raise ValueError("Snapshot không tồn tại hoặc bị thay đổi.")
+    pinned_created_at = row[4]
+    pinned_content = json.loads(row[2])
+    pinned_paper_ids = {item["id"] for item in pinned_content.get("papers", [])}
+    pinned_decision_ids = {item["id"] for item in pinned_content.get("decisions", [])}
+    pinned_document_ids = {item["id"] for item in pinned_content.get("documents", [])}
+
+    paper_rows = db.connection.execute(
+        """SELECT DISTINCT s.paper_id
+           FROM source_records s
+           JOIN source_runs r ON r.id=s.run_id
+           JOIN papers p ON p.id=s.paper_id
+           WHERE r.project_id=? AND r.protocol_id=? AND r.scope='official'
+             AND p.id NOT IN (SELECT duplicate_id FROM paper_aliases)
+             AND r.created_at > ?""",
+        (project_id, revision, pinned_created_at),
+    ).fetchall()
+    new_papers = sum(1 for (paper_id,) in paper_rows if paper_id not in pinned_paper_ids)
+
+    v1_rows = db.connection.execute(
+        """SELECT id FROM screening_decisions
+           WHERE project_id=? AND protocol_id=? AND stage='V1' AND created_at > ?""",
+        (project_id, revision, pinned_created_at),
+    ).fetchall()
+    new_v1_decisions = sum(1 for (decision_id,) in v1_rows if decision_id not in pinned_decision_ids)
+
+    v2_rows = db.connection.execute(
+        """SELECT id FROM screening_decisions
+           WHERE project_id=? AND protocol_id=? AND stage='V2' AND created_at > ?""",
+        (project_id, revision, pinned_created_at),
+    ).fetchall()
+    new_v2_decisions = sum(1 for (decision_id,) in v2_rows if decision_id not in pinned_decision_ids)
+
+    doc_rows = db.connection.execute(
+        """SELECT d.id FROM documents d
+           JOIN papers p ON p.id=d.paper_id
+           WHERE p.project_id=? AND d.created_at > ?
+             AND p.id NOT IN (SELECT duplicate_id FROM paper_aliases)
+             AND EXISTS (
+                 SELECT 1 FROM source_records s JOIN source_runs r ON r.id=s.run_id
+                 WHERE s.paper_id=p.id AND r.project_id=? AND r.protocol_id=? AND r.scope='official'
+             )""",
+        (project_id, pinned_created_at, project_id, revision),
+    ).fetchall()
+    new_documents = sum(1 for (document_id,) in doc_rows if document_id not in pinned_document_ids)
+
+    has_updates = bool(new_papers or new_v1_decisions or new_v2_decisions or new_documents)
+    return {
+        "pinned_snapshot_id": pinned_snapshot_id,
+        "pinned_created_at": pinned_created_at,
+        "new_papers": new_papers,
+        "new_v1_decisions": new_v1_decisions,
+        "new_v2_decisions": new_v2_decisions,
+        "new_documents": new_documents,
+        "has_updates": has_updates,
+    }

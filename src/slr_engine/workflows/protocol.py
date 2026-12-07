@@ -138,12 +138,23 @@ def validate_protocol(content: dict) -> list[str]:
             errors.append("Ngưỡng bảng bằng chứng không hợp lệ.")
     if content.get("evidence_fields"):
         fields = content["evidence_fields"]
+        allowed_types = ("text", "number", "url", "boolean", "integer", "date", "select_one", "select_many")
         if not isinstance(fields, list) or any(
-            not isinstance(item, dict) or not str(item.get("name", "")).strip()
-            or item.get("type") not in ("text", "number", "url")
+            not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"].strip()
+            or item.get("type") not in allowed_types
             for item in fields
         ):
-            errors.append("Các trường bằng chứng cần tên và kiểu text, number hoặc url.")
+            errors.append("Các trường bằng chứng cần tên và kiểu hợp lệ.")
+        elif any(
+            item["type"] in ("select_one", "select_many") and (
+                not isinstance(item.get("options"), list)
+                or not item["options"]
+                or any(not isinstance(opt, str) or not opt.strip() for opt in item["options"])
+                or len({opt.strip() for opt in item["options"]}) != len(item["options"])
+            )
+            for item in fields
+        ):
+            errors.append("Trường select_one và select_many cần danh sách options không rỗng gồm các chuỗi duy nhất.")
         elif len({item["name"].strip().casefold() for item in fields}) != len(fields):
             errors.append("Tên trường bằng chứng không được trùng.")
         elif content.get("profile") != "SWT302 W7":
@@ -282,7 +293,7 @@ def suggest_protocol(topic: str, model: str) -> dict:
     }, "required": ["rq", "p", "i", "c", "o", "search_string", "inclusion", "exclusion", "branches"]}
     prompt = PROTOCOL_PROMPT + json.dumps(topic, ensure_ascii=False)
     response = httpx.post(ollama_base() + "/api/generate", json={
-        "model": model, "prompt": prompt, "stream": False, "format": schema, "options": {"temperature": 0},
+        "model": model, "prompt": prompt, "stream": False, "think": False, "format": schema, "options": {"temperature": 0},
     }, timeout=300)
     response.raise_for_status()
     try:

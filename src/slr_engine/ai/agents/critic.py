@@ -74,7 +74,7 @@ def process_critique(db, payload: dict) -> dict:
                       "page_text": current["pages"][page - 1][:5000]}, ensure_ascii=False)
     )
     response = httpx.post(ollama_base() + "/api/generate", json={
-        "model": payload["model"], "prompt": prompt, "stream": False, "format": schema,
+        "model": payload["model"], "prompt": prompt, "stream": False, "think": False, "format": schema,
         "options": {"temperature": 0},
     }, timeout=300)
     response.raise_for_status()

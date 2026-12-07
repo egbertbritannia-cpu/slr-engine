@@ -1,0 +1,17 @@
+# Reconnaissance Summary — Elicit
+
+Elicit (`elicit.com`) is a cloud-hosted, AI-native research synthesis platform evolved from Ought's composable LLM DAG research assistant into four tightly integrated workspaces sharing a unified **138M-paper deduplicated corpus** (Semantic Scholar 200M+, OpenAlex 243M, PubMed 33M+, ClinicalTrials.gov 545k trials, refreshed weekly) and a unified **monthly usage credit pool** `[doc SRC-003]` `[doc SRC-012]` `[doc SRC-021]` `[doc SRC-033]`.
+
+## Core Architecture Observed
+1. **Four Execution Surfaces (`POST /sessions/*` + `/routines`)**:
+   - **Systematic Reviews (`POST /sessions/systematic-reviews`)**: Deterministic-stage, async `202 Accepted` 6-step pipeline (`gathering_sources -> screening_abstract -> screening_fulltext -> extracting_data -> generating_report -> done`) with multi-tab Gather (`Question`, `Keyword/Boolean`, `ClinicalTrials.gov`, `Library/RIS/BibTeX`), abstract screening, optional full-text screening with quote-backed failure reasons, structured extraction columns, and cited report generation `[doc SRC-003]` `[doc SRC-004]` `[doc SRC-005]` `[doc SRC-006]`.
+   - **Research Reports (`POST /sessions/reports`)**: Single-prompt automated report pipeline generating structured extraction tables (`135` sources on Pro, `200` on Scale) plus prose citations `[doc SRC-002]` `[doc SRC-003]` `[doc SRC-014]`.
+   - **Research Agent (`POST /sessions/agents`)**: Conversational multi-turn tool-using agent that prioritizes the user's Library & shared collections before external search, accepts up to `100` uploaded files (`30 MiB` max each via presigned `POST /files` PUT), loads reusable `SKILL.md` skills, streams incremental `ReducedAgentEvent` logs via cursor polling, and emits downloadable file artifacts `[doc SRC-003]` `[doc SRC-015]` `[doc SRC-017]`.
+   - **Routines (`POST /routines`)**: Daily or weekly IANA-timezone-scheduled Research Agent runs with `409 routine_run_already_pending` concurrency guard `[doc SRC-003]` `[doc SRC-018]`.
+2. **External Automation (API v2 + Remote MCP)**:
+   - OpenAPI 3.1.0 `v2.0.0` REST API at `https://elicit.com/api/v2` (`48` endpoint paths, `Bearer elk_live_*` auth, `100 req/min/IP` Cloudflare edge burst limit triggering a **5-minute IP block** on `429`) `[doc SRC-003]` `[doc SRC-010]`.
+   - Hosted MCP endpoint at `https://elicit.com/api/mcp` with `.well-known/oauth-protected-resource` OAuth discovery for Claude Desktop and CLI/agent integrations `[doc SRC-003]` `[doc SRC-011]`.
+3. **Full-Text Acquisition Strategy**:
+   - Combines OpenAlex/Semantic Scholar OA PDFs, user Zotero/bulk PDF imports, and a local **Chrome/Edge Browser Extension** using active university logins and user-configured **EZProxy** URLs without transmitting institutional credentials to Elicit servers (`+30pp` full-text extraction coverage) `[doc SRC-022]` `[doc SRC-024]`.
+4. **Empirical Reality vs Marketing Claims**:
+   - While Elicit documents strong semantic precision (`41.8%` vs `7.55%` traditional searches) and sentence-grounded extraction (`85%` helpful fields in `10.64898/2026.10.02.26364621`), **three independent systematic review benchmarks** record low search sensitivity (`33.3%–39.5%` vs `93.5%–94.5%` traditional), `158/5,285` overlap in one study, and near-chance risk-of-bias agreement ($\kappa = 0.04$), plus Elicit explicitly discloses inherent non-determinism across repeated runs `[doc SRC-023]` `[doc SRC-028]` `[doc SRC-029]` `[doc SRC-030]`.

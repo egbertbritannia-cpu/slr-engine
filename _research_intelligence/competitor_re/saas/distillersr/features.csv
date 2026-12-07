@@ -1,0 +1,21 @@
+feature,area,priority,original,clone,notes
+RIS BibTeX JSON import & bibliographic profiles,Import,must,yes,partial,slr-engine discovery.py imports RIS/BibTeX/CSV + OpenAlex/S2; lacks arbitrary JSON Datarama import
+LitConnect automated living search alerts,Living Search,should,yes,no,DistillerSR Research Project+ auto-imports PubMed/OVID/EBSCO alerts; slr-engine runs manual discovery
+Automated duplicate detection & allocation filters,Dedup,must,yes,partial,slr-engine discovery.py + dedup.py flag DOI/fuzzy>=94 duplicates; no allocation filter rules UI
+Configurable multi-level screening workflow,Screening,must,yes,partial,slr-engine has fixed T&A (SCR-04) and Full-Text (SCR-05) levels; lacks arbitrary N levels
+Smart PICO & Adverse Event keyword highlights,Screening,should,yes,no,DistillerSR LevelSettings highlights PICO/AE terms; slr-engine SCR-04 lacks keyword highlighting
+Multi-reviewer quorum & continuous QC sampling,Conflicts,must,yes,partial,slr-engine crosscheck.py supports blind 20% packet + kappa; lacks continuous QC sampling rate
+AI Re-Rank continuous queue prioritization,AI Screening,should,yes,yes,slr-engine ai/active_learning.py TF-IDF + LogisticRegression prioritize_v1
+LLM Smart Screening & exclusion double-check,AI Screening,should,yes,yes,slr-engine ai/screening_v1 and screening_v2 propose human-gated decisions in ai_* tables
+Custom AI Classifier Manager,AI Screening,could,yes,partial,slr-engine active_learning.py trains per-review classifier; lacks reusable cross-project classifier library
+Auto PDF fetch (DOI/Unpaywall/PMC/RightFind),Full Text,must,yes,partial,slr-engine documents.py fetches single OA URLs + manual PDF upload; lacks RightFind/Article Galaxy & bulk PMC sweep
+Hierarchical & repeatable extraction forms,Extraction,must,yes,partial,slr-engine SCR-07 supports custom columns; lacks nested repeatable child forms (parent_form_id)
+Smart Evidence Extraction (SEE) from PDF tables/text,AI Extraction,should,yes,partial,slr-engine extraction.py verifies verbatim quote spans from text; lacks PDF table structure parser
+Risk of Bias templates & validated dropdowns,Quality,must,yes,partial,slr-engine rubric.py implements 4-item SWT302 Tin cay rubric; lacks Cochrane RoB 1/2 templates
+Datarama JMESPath query builder & PRISMA export,Export,must,yes,partial,slr-engine quality.py + exporting.py export PRISMA counts & CSV/RIS/JSON; lacks JMESPath query builder & graphical PRISMA SVG
+CuratorCR cross-project validated evidence reuse,Reuse,could,yes,no,DistillerSR CuratorCR shares validated extraction/PDFs across projects; slr-engine scopes per project DB
+Smart Chat with MCP connector,AI Extraction,could,yes,partial,slr-engine ai/rag.py provides snapshot-locked GraphRAG Q&A; lacks external MCP server bridge
+Local-first offline SQLite & local Ollama LLM,Platform,must,no,yes,slr-engine runs offline on SQLite + Ollama; DistillerSR is cloud-only
+Cryptographic SHA-256 protocol & snapshot locks,Governance,must,no,yes,slr-engine protocol.py & snapshot.py enforce tamper-evident locks
+Zero-cost unlimited projects without lapse risk,Platform,must,no,yes,DistillerSR has no free trial and >60-day lapse compatibility risk; slr-engine is free and permanent
+Enterprise REST API / SSO / 21 CFR Part 11,Admin,could,yes,skip,Out of scope for local-first single-operator Windows workbench

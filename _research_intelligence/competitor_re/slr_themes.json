@@ -1,0 +1,409 @@
+{
+  "_about": "SLR-domain extension of replica-entrepreneur themes.json for reviews.py. Python regexes matched case-insensitively against verbatim public user reviews.",
+  "request_patterns": [
+    "\\bi wish\\b",
+    "\\bplease add\\b",
+    "\\bwould be (nice|great|good|helpful)\\b",
+    "\\bwould love\\b",
+    "\\bneeds? (a|an|the|to|more|better)\\b",
+    "\\bno way to\\b",
+    "\\bthere'?s no (way|option|support)\\b",
+    "\\b(can'?t|cannot|unable to) (even )?(add|change|edit|set|choose|export|import|customi[sz]e|connect|undo|delete|turn off|filter|bulk)\\b",
+    "\\b(missing|lacks|lacking)\\b",
+    "\\bdoesn'?t (have|support|let|allow)\\b",
+    "\\bif only\\b",
+    "\\bfeature request\\b",
+    "\\bwhy (can'?t|isn'?t|doesn'?t)\\b",
+    "\\bhope (they|you) add\\b",
+    "\\bshould (support|allow|include|have)\\b"
+  ],
+  "themes": [
+    {
+      "id": "pricing",
+      "label": "Price, paywalls, credits and academic lock-in",
+      "kind": "complaint",
+      "patterns": [
+        "\\bexpensive\\b",
+        "\\boverpriced\\b",
+        "\\bpric(e|es|ey|ing)\\b",
+        "\\bpaywall",
+        "\\bsubscription\\b",
+        "\\bper (month|seat|user|review|project)\\b",
+        "\\bfree (plan|tier|version|trial)\\b",
+        "\\bupgrade to\\b",
+        "\\bpremium\\b",
+        "\\bnot worth\\b",
+        "\\bcost(s|ly)?\\b",
+        "\\bcredits?\\b",
+        "\\binstitutional (license|plan|pricing)\\b",
+        "\\bacademic discount\\b",
+        "\\blimit(ed)? to \\d+\\b"
+      ]
+    },
+    {
+      "id": "billing",
+      "label": "Billing, cancelling and refunds",
+      "kind": "complaint",
+      "patterns": [
+        "\\bcharged\\b",
+        "\\brefund",
+        "\\bcancel(l?ing|l?ed|lation)?\\b",
+        "\\bauto.?renew",
+        "\\bhidden (fee|charge)",
+        "\\bbilling\\b",
+        "\\bscam\\b",
+        "\\bcredit card\\b"
+      ]
+    },
+    {
+      "id": "dedup_import",
+      "label": "Deduplication and RIS/BibTeX/database import friction",
+      "kind": "complaint",
+      "patterns": [
+        "\\bdedup(licat(e|es|ed|ing|ion))?\\b",
+        "\\bduplicates?\\b",
+        "\\bris\\b",
+        "\\bbibtex\\b",
+        "\\bencoding\\b",
+        "\\b(import|upload)(ing|ed)?\\b.{0,30}\\b(fail|broken|error|slow|limit|missing|crash)",
+        "\\bmissing abstract",
+        "\\btruncated\\b",
+        "\\bpubmed\\b.{0,25}\\b(import|format|parse)",
+        "\\bmetadata\\b.{0,25}\\b(wrong|missing|broken|corrupt)"
+      ]
+    },
+    {
+      "id": "screening_ux",
+      "label": "Screening speed, keyboard shortcuts and triage UX",
+      "kind": "complaint",
+      "patterns": [
+        "\\bkeyboard shortcut",
+        "\\bhotkeys?\\b",
+        "\\bscreen(ing)?\\b.{0,30}\\b(slow|tedious|clunky|cumbersome|repetitive|lag)",
+        "\\btoo many clicks\\b",
+        "\\binclude.{0,15}exclude\\b",
+        "\\bkeyword highlight",
+        "\\bundo\\b.{0,20}\\b(decision|screen|vote)",
+        "\\bbulk (screen|tag|label|exclude|include)",
+        "\\btitle.{0,10}abstract\\b"
+      ]
+    },
+    {
+      "id": "pdf_fulltext",
+      "label": "PDF full-text fetching, OCR, viewer and highlighting",
+      "kind": "complaint",
+      "patterns": [
+        "\\bpdf(s)?\\b.{0,35}\\b(fail|missing|broken|slow|upload|fetch|download|ocr|highlight|annotat|parse|table)",
+        "\\bfull[- ]?text\\b",
+        "\\bocr\\b",
+        "\\bscanned pdf",
+        "\\bpdf viewer\\b",
+        "\\bannotat(e|ing|ion)",
+        "\\bpaywalled? pdf",
+        "\\bunpaywall\\b",
+        "\\bbulk pdf"
+      ]
+    },
+    {
+      "id": "ai_trust_hallucination",
+      "label": "AI hallucination, active learning opacity and trust",
+      "kind": "complaint",
+      "patterns": [
+        "\\bhallucinat",
+        "\\bfalse (positive|negative)",
+        "\\bmissed (relevant )?(paper|stud|article)",
+        "\\bactive learning\\b",
+        "\\bstop(ping)? (rule|criteri)",
+        "\\bblack box\\b",
+        "\\binaccura(te|cy)\\b",
+        "\\bunreliable\\b",
+        "\\bmade[- ]?up\\b",
+        "\\bfake (citation|reference|quote)",
+        "\\bai\\b.{0,30}\\b(wrong|error|miss|hallucinat|bias|trust|inconsistent)"
+      ]
+    },
+    {
+      "id": "conflict_kappa",
+      "label": "Inter-rater blinding, conflict resolution and Cohen kappa",
+      "kind": "complaint",
+      "patterns": [
+        "\\bconflict(s| resolution)?\\b",
+        "\\binter[- ]?rater\\b",
+        "\\bkappa\\b",
+        "\\bblind(ed|ing)?\\b",
+        "\\badjudicat",
+        "\\bdisagree(ment)?\\b",
+        "\\bdouble[- ]?screen",
+        "\\bsecond reviewer\\b"
+      ]
+    },
+    {
+      "id": "extraction_rigidity",
+      "label": "Data extraction form rigidity and schema limits",
+      "kind": "complaint",
+      "patterns": [
+        "\\bdata extraction\\b",
+        "\\bextraction (form|table|template|sheet)\\b",
+        "\\bconditional (logic|branch|field)",
+        "\\bnested (outcome|arm|table)",
+        "\\bstudy arm",
+        "\\boutcome measure",
+        "\\bwide format\\b",
+        "\\bcustom field",
+        "\\brigid\\b"
+      ]
+    },
+    {
+      "id": "rob_quality",
+      "label": "Risk of bias (RoB 2, ROBINS-I) and quality assessment",
+      "kind": "complaint",
+      "patterns": [
+        "\\brisk of bias\\b",
+        "\\brob ?2\\b",
+        "\\brobins[- ]?i\\b",
+        "\\bquadas\\b",
+        "\\bnewcastle[- ]?ottawa\\b",
+        "\\bcritical appraisal\\b",
+        "\\bquality assessment\\b",
+        "\\btraffic light\\b"
+      ]
+    },
+    {
+      "id": "prisma_audit",
+      "label": "PRISMA 2020 accounting, audit trail and export issues",
+      "kind": "complaint",
+      "patterns": [
+        "\\bprisma\\b",
+        "\\baudit trail\\b",
+        "\\bexclusion reason",
+        "\\bflow (chart|diagram)\\b",
+        "\\breproducib",
+        "\\bexport\\b.{0,30}\\b(broken|messy|wrong|format|missing|limited|csv|excel)",
+        "\\bsearch log\\b",
+        "\\bversion history\\b"
+      ]
+    },
+    {
+      "id": "bugs",
+      "label": "Bugs, crashes and browser errors",
+      "kind": "complaint",
+      "patterns": [
+        "\\bcrash(es|ed|ing)?\\b",
+        "\\bbugs?\\b",
+        "\\bbuggy\\b",
+        "\\bglitch",
+        "\\bfreez(e|es|ing)\\b",
+        "\\bbroken\\b",
+        "\\b(doesn'?t|does not|stopped) work",
+        "\\bnot working\\b",
+        "\\berror\\b"
+      ]
+    },
+    {
+      "id": "performance",
+      "label": "Slow performance, timeouts and large-corpus lag",
+      "kind": "complaint",
+      "patterns": [
+        "\\bslow\\b",
+        "\\blag(gy|s)?\\b",
+        "\\bloading\\b",
+        "\\btakes forever\\b",
+        "\\bsluggish\\b",
+        "\\bheavy\\b",
+        "\\btime ?out\\b",
+        "\\btimed out\\b",
+        "\\blarge (dataset|corpus|review|project)\\b"
+      ]
+    },
+    {
+      "id": "data",
+      "label": "Sync failures, lost data and vendor lock-in",
+      "kind": "complaint",
+      "patterns": [
+        "\\bsync(ing|s|ed)?\\b",
+        "\\blost (my|all|data|work)\\b",
+        "\\bdisappear",
+        "\\bdata loss\\b",
+        "\\bwiped\\b",
+        "\\bbackup\\b",
+        "\\block[- ]?in\\b",
+        "\\boverwrit"
+      ]
+    },
+    {
+      "id": "ux",
+      "label": "Confusing, dated or clunky interface",
+      "kind": "complaint",
+      "patterns": [
+        "\\bconfus",
+        "\\bhard to (use|find|navigate|understand|learn)\\b",
+        "\\bcomplicated\\b",
+        "\\bcluttered\\b",
+        "\\bunintuitive\\b",
+        "\\bnot intuitive\\b",
+        "\\bclunky\\b",
+        "\\btoo many (steps|clicks|taps)\\b",
+        "\\blearning curve\\b",
+        "\\bdated (ui|interface)\\b",
+        "\\bsteep learning\\b"
+      ]
+    },
+    {
+      "id": "support",
+      "label": "Unresponsive support or sparse documentation",
+      "kind": "complaint",
+      "patterns": [
+        "\\bcustomer (service|support)\\b",
+        "\\bsupport (team|is|was)\\b",
+        "\\bno (response|reply)\\b",
+        "\\bnever (replied|responded|heard back)\\b",
+        "\\bticket\\b",
+        "\\bdocumentation\\b.{0,25}\\b(lack|poor|outdated|confusing|missing)"
+      ]
+    },
+    {
+      "id": "account",
+      "label": "Login, SSO, institutional seat and account problems",
+      "kind": "complaint",
+      "patterns": [
+        "\\blog ?in\\b",
+        "\\bsign ?in\\b",
+        "\\bpassword\\b",
+        "\\blocked out\\b",
+        "\\bverification\\b",
+        "\\b2fa\\b",
+        "\\bsso\\b",
+        "\\bsession expired\\b"
+      ]
+    },
+    {
+      "id": "updates",
+      "label": "A redesign or update broke existing workflows",
+      "kind": "complaint",
+      "patterns": [
+        "\\b(new|latest|recent) (update|version|design|ui)\\b",
+        "\\bredesign",
+        "\\bused to be\\b",
+        "\\bbring back\\b",
+        "\\bsince the update\\b",
+        "\\bdeprecated\\b"
+      ]
+    },
+    {
+      "id": "privacy",
+      "label": "Privacy, unpublished manuscript confidentiality and IP",
+      "kind": "complaint",
+      "patterns": [
+        "\\bprivacy\\b",
+        "\\btracking\\b",
+        "\\bsell(s|ing)? (my )?data\\b",
+        "\\btrain(ing)? on (user|our|my) (data|pdfs?)\\b",
+        "\\bconfidential\\b",
+        "\\bgdpr\\b",
+        "\\bhipaa\\b"
+      ]
+    },
+    {
+      "id": "integrations",
+      "label": "Reference managers, bibliographic APIs and export integrations",
+      "kind": "request",
+      "patterns": [
+        "\\bintegrat",
+        "\\bzotero\\b",
+        "\\bmendeley\\b",
+        "\\bendnote\\b",
+        "\\brevman\\b",
+        "\\bpubmed\\b",
+        "\\bopenalex\\b",
+        "\\bscopus\\b",
+        "\\bweb of science\\b",
+        "\\bapi\\b",
+        "\\bexport\\b",
+        "\\bimport\\b",
+        "\\bris\\b",
+        "\\bbibtex\\b",
+        "\\bcsv\\b",
+        "\\bexcel\\b",
+        "\\bwebhook",
+        "\\bcli\\b"
+      ]
+    },
+    {
+      "id": "platforms",
+      "label": "Offline access, local-first desktop and platform support",
+      "kind": "request",
+      "patterns": [
+        "\\boffline\\b",
+        "\\blocal[- ]?first\\b",
+        "\\bdesktop app\\b",
+        "\\bmac(os)?\\b",
+        "\\bwindows\\b",
+        "\\blinux\\b",
+        "\\bself[- ]?host",
+        "\\bipad\\b",
+        "\\btablet\\b",
+        "\\bmobile (app|version)\\b"
+      ]
+    },
+    {
+      "id": "customisation",
+      "label": "Customisation, flexible schemas and shortcuts",
+      "kind": "request",
+      "patterns": [
+        "\\bcustomi[sz]",
+        "\\bdark mode\\b",
+        "\\btemplates?\\b",
+        "\\bsettings?\\b",
+        "\\boption to\\b",
+        "\\bkeyboard shortcut",
+        "\\bcustom (tag|label|field|column|rubric)"
+      ]
+    },
+    {
+      "id": "collaboration",
+      "label": "Team collaboration, reviewer roles and adjudication",
+      "kind": "request",
+      "patterns": [
+        "\\bteam(s|mates?)?\\b",
+        "\\bshar(e|ing)\\b",
+        "\\bcollaborat",
+        "\\bmultiple (users|accounts|reviewers|people)\\b",
+        "\\broles?\\b",
+        "\\bpermissions\\b",
+        "\\bthird reviewer\\b",
+        "\\bco-?author"
+      ]
+    },
+    {
+      "id": "ai_provenance_requests",
+      "label": "Explainable AI, verbatim quote provenance and local LLMs",
+      "kind": "request",
+      "patterns": [
+        "\\bverbatim\\b",
+        "\\bquote\\b",
+        "\\bpage number\\b",
+        "\\bground(ed|ing)\\b",
+        "\\bexplainab",
+        "\\bconfidence score\\b",
+        "\\blocal llm\\b",
+        "\\bollama\\b",
+        "\\bstopping rule\\b",
+        "\\bhighlight(ed)? source\\b"
+      ]
+    },
+    {
+      "id": "living_snowball_requests",
+      "label": "Living reviews, snowballing and meta-analysis tooling",
+      "kind": "request",
+      "patterns": [
+        "\\bliving (systematic )?review\\b",
+        "\\bsnowball",
+        "\\bcitation (chasing|network|graph|tracking)\\b",
+        "\\bauto[- ]?update\\b",
+        "\\bmeta[- ]?analysis\\b",
+        "\\bforest plot\\b",
+        "\\bsearch alert\\b"
+      ]
+    }
+  ]
+}

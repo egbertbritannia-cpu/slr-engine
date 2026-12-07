@@ -1,0 +1,28 @@
+# S-012 Critical Appraisal
+Features: F-010 · URL: `/index.php/review/appraisal/:id [inf] Q-002` · Status: draft
+
+## Purpose
+Assess internal/external validity criteria on allocated studies with co-displayed appraisal-marked extracted metadata and automatic conflict detection (`[doc SRC-006]`, `[doc SRC-007]`).
+
+## Entry points
+- See `inventory/screens.md` for navigation entry points (`[doc SRC-001]`, `[doc SRC-004]`, `[doc SRC-006]`).
+
+## Anatomy
+Public L4 observation only (no authenticated screenshot captured `[inf] Q-002`).
+
+| # | Region | Contents | Component | Evidence |
+|---|---|---|---|---|
+| 1 | Appraisal criteria & judgement | Custom bias criteria + scale (e.g. Low/Medium/High/Unclear or Low/High/Unclear) | C-003 | [doc SRC-006] |
+| 2 | Co-displayed metadata pane | Shows columns flagged in `S-011` next to rating buttons | C-003 | [doc SRC-006], [doc SRC-007] |
+
+## States
+| State | How to reach it | What it shows | Evidence |
+|---|---|---|---|
+| Empty | Initial review / unticked search strings (`S-006`) or skipped study split (`S-010`) | Empty table notice ("No references do show up" / "No studies are displayed") | [doc SRC-002] |
+| Loading | Around 18:00 CET/CEST daily backup | ~15 min degraded latency | [doc SRC-002] |
+| Typical | Active synthesis workspace | Populated step form or Yii grid | [doc SRC-004], [doc SRC-006] |
+| Error | Invalid input or server failure | `ERROR: Unknown error! Code:` modal or `Oh snap!` alert | [doc SRC-001], [doc SRC-004] |
+| No permission | Non-`RC` user on coordinator-only lock/allocation | Coordinator actions restricted to `RC` | [doc SRC-007] |
+
+## Not tested
+- Live interactive DOM states, exact Yii field validation regexes, and authenticated network requests (`Q-002`, L4 observe-only constraint).

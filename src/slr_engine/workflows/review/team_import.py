@@ -8,7 +8,8 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from slr_engine.workflows.search.discovery import import_records
 from slr_engine.workflows.extraction.documents import latest_document
-from slr_engine.workflows.extraction.evidence import save_evidence
+from slr_engine.workflows.extraction.evidence import FIELDS, save_evidence, validate_field_value
+from slr_engine.workflows.extraction.xlsx_io import parse_extraction_workbook
 from slr_engine.workflows.protocol import require_frozen
 from slr_engine.workflows.screening.screening import current_v2, decide, latest_decision
 
@@ -257,3 +258,159 @@ def resolve_contribution_item(db, contribution_id: str, item_id: str, kind: str,
         db.connection.execute("INSERT INTO conflict_resolutions VALUES (?,?,?,?,?,?,?,?,?)",
             (str(uuid4()), contribution[0], contribution[1], f"contribution_{kind}", item_id,
              action, reason.strip(), reviewer.strip(), datetime.now(timezone.utc).isoformat()))
+
+
+def _parse_xlsx_page(raw_page, paper_id: str, field: str, page_count: int) -> int:
+    if isinstance(raw_page, bool) or raw_page is None or str(raw_page).strip() == "":
+        raise ValueError(f"Thiếu số trang cho trường {field} của bài {paper_id}.")
+    try:
+        if isinstance(raw_page, float):
+            if not raw_page.is_integer():
+                raise ValueError
+            page = int(raw_page)
+        elif isinstance(raw_page, int):
+            page = raw_page
+        else:
+            page_str = str(raw_page).strip()
+            if not re.fullmatch(r"[0-9]+", page_str):
+                raise ValueError
+            page = int(page_str)
+    except ValueError as exc:
+        raise ValueError(f"Số trang không hợp lệ cho trường {field} của bài {paper_id}.") from exc
+    if page < 1 or page > page_count:
+        raise ValueError(f"Số trang ngoài phạm vi PDF cho trường {field} của bài {paper_id}.")
+    return page
+
+
+def import_extraction_workbook(db, project_id: str, revision: str, blob: bytes, member: str) -> str:
+    protocol = require_frozen(db, revision)
+    if protocol["project_id"] != project_id:
+        raise ValueError("Protocol không thuộc dự án.")
+    member_name = member.strip()
+    if not member_name:
+        raise ValueError("Cần tên thành viên.")
+
+    parsed = parse_extraction_workbook(blob)
+    schema = parsed.get("schema") or {}
+    if schema.get("protocol_hash") != protocol["hash"]:
+        raise ValueError("Workbook không khớp hash protocol đã duyệt.")
+    rows = parsed.get("rows") or []
+    if not rows:
+        raise ValueError("Workbook không có dữ liệu trích xuất.")
+    if "paper_id" not in rows[0] or "document_id" not in rows[0]:
+        raise ValueError("Workbook thiếu cột paper_id hoặc document_id.")
+
+    custom = protocol["content"].get("evidence_fields") or []
+    if custom and protocol["content"].get("profile") != "SWT302 W7":
+        allowed_fields = [item["name"].strip() for item in custom]
+    else:
+        allowed_fields = list(FIELDS)
+    valid_columns = {"paper_id", "title", "document_id"}
+    for name in allowed_fields:
+        valid_columns.update((name, f"{name}_page", f"{name}_quote", f"{name}_reviewer"))
+    unknown_columns = [col for col in rows[0] if col not in valid_columns]
+    if unknown_columns:
+        raise ValueError(f"Workbook có cột không thuộc schema protocol: {', '.join(unknown_columns)}.")
+
+    staged: list[tuple[str, str, str, str, int | None, str, str]] = []
+    paper_ids: list[str] = []
+    for row in rows:
+        paper_id = str(row.get("paper_id") or "").strip()
+        if not paper_id:
+            raise ValueError("Dòng trong workbook thiếu paper_id.")
+        official = db.connection.execute("""
+            SELECT 1 FROM papers p
+            JOIN source_records s ON s.paper_id=p.id
+            JOIN source_runs r ON r.id=s.run_id
+            WHERE p.id=? AND p.project_id=? AND r.protocol_id=? AND r.scope='official'
+              AND p.id NOT IN (SELECT duplicate_id FROM paper_aliases)
+            LIMIT 1
+        """, (paper_id, project_id, revision)).fetchone()
+        if not official:
+            raise ValueError(f"Paper {paper_id} không thuộc phạm vi chính thức của protocol.")
+        v2 = current_v2(db, paper_id, revision)
+        if not v2 or v2["label"] != "INCLUDE":
+            raise ValueError(f"Paper {paper_id} chưa được nhận ở V2 INCLUDE.")
+        document = latest_document(db, paper_id)
+        doc_id_cell = str(row.get("document_id") or "").strip()
+        if (not document or document["status"] != "parsed" or document["integrity"] != "verified"
+                or doc_id_cell != document["id"]):
+            raise ValueError(f"document_id của bài {paper_id} không khớp PDF hiện tại.")
+
+        paper_ids.append(paper_id)
+        for field in allowed_fields:
+            raw_val = row.get(field)
+            val = str(raw_val).strip() if raw_val is not None else ""
+            if not val:
+                continue
+            reviewer_val = str(row.get(f"{field}_reviewer") or "").strip() or member_name
+            if field == "Gần RQ" and v2["near_rq"] is not None:
+                factors = sorted(set(re.findall(r"(?<![A-Za-z])[PICO](?![A-Za-z])", val.upper())))
+                if factors != sorted(v2["near_rq"]):
+                    raise ValueError(f"Gần RQ của bài {paper_id} phải khớp PICO đã duyệt ở V2.")
+            validate_field_value(protocol["content"], field, val)
+            if val.upper() == "N/A":
+                staged.append((paper_id, field, val, document["sha256"], None,
+                               str(row.get(f"{field}_quote") or ""), reviewer_val))
+            else:
+                page = _parse_xlsx_page(row.get(f"{field}_page"), paper_id, field, len(document["pages"]))
+                quote = str(row.get(f"{field}_quote") or "")
+                if not quote.strip() or quote not in document["pages"][page - 1]:
+                    raise ValueError(f"Đoạn dẫn của trường {field} (bài {paper_id}) không khớp nguyên văn trang {page}.")
+                staged.append((paper_id, field, val, document["sha256"], page, quote, reviewer_val))
+
+    if not staged:
+        raise ValueError("Workbook không có dữ liệu bằng chứng nào để nhập.")
+
+    digest = hashlib.sha256(blob).hexdigest()
+    existing = db.connection.execute(
+        "SELECT id FROM contributions WHERE project_id=? AND protocol_id=? AND sha256=?",
+        (project_id, revision, digest),
+    ).fetchone()
+    if existing:
+        return existing[0]
+
+    run_id = str(uuid5(NAMESPACE_URL, f"slr-engine:contribution:{project_id}:{revision}:{digest}"))
+    contribution_id = str(uuid4())
+    directory = db.artifact_dir(project_id) / "sources"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{run_id}.raw"
+    path.write_bytes(blob)
+    now = datetime.now(timezone.utc).isoformat()
+    unique_papers = list(dict.fromkeys(paper_ids))
+    try:
+        with db.connection:
+            db.connection.execute(
+                "INSERT INTO source_runs (id,project_id,protocol_id,source,query,status,raw_path,created_at,error,scope,raw_sha256) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (run_id, project_id, revision, f"contribution:{member_name}", "xlsx import",
+                 "complete", str(path), now, None, "official", digest),
+            )
+            db.connection.execute(
+                "INSERT INTO contributions (id,project_id,protocol_id,member,sha256,source_run_id,created_at) VALUES (?,?,?,?,?,?,?)",
+                (contribution_id, project_id, revision, member_name, digest, run_id, now),
+            )
+            for paper_id in unique_papers:
+                record_id = str(uuid4())
+                raw_record = json.dumps({"paper_id": paper_id, "source_provenance": []}, ensure_ascii=False)
+                db.connection.execute(
+                    "INSERT INTO source_records (id,run_id,paper_id,raw) VALUES (?,?,?,?)",
+                    (record_id, run_id, paper_id, raw_record),
+                )
+                db.connection.execute(
+                    "INSERT INTO dedup_links (id,source_record_id,original_paper_id,canonical_paper_id,reason,reviewer,created_at) VALUES (?,?,?,?,?,?,?)",
+                    (str(uuid4()), record_id, None, paper_id, "EC-D: khớp metadata", None, now),
+                )
+                db.connection.execute(
+                    "INSERT INTO contribution_items (contribution_id,external_id,paper_id) VALUES (?,?,?)",
+                    (contribution_id, paper_id, paper_id),
+                )
+            for paper_id, field, val, doc_sha, page, quote, reviewer_val in staged:
+                db.connection.execute(
+                    "INSERT INTO contribution_evidence (id,contribution_id,paper_id,field,value,document_sha256,page,quote,reviewer,status,numeric_result_verified,specific_metric_verified) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (str(uuid4()), contribution_id, paper_id, field, val, doc_sha,
+                     page, quote, reviewer_val, "pending", 0, 0),
+                )
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    return contribution_id

@@ -89,7 +89,9 @@ def resume_job(db, job_id: str) -> None:
         db.connection.execute("UPDATE jobs SET status='pending',attempts=0,available_at=NULL,updated_at=? WHERE id=? AND status IN ('paused','failed')", (_now(), job_id))
 
 
-def list_project_jobs(db, project_id: str) -> list[dict]:
+def list_project_jobs(db, project_id: str, *, limit: int | None = None) -> list[dict]:
+    if limit is not None and limit <= 0:
+        return []
     owners = {
         "batch_id": {r[0] for r in db.connection.execute("SELECT id FROM search_batches WHERE project_id=?", (project_id,))},
         "run_id": {r[0] for r in db.connection.execute("SELECT id FROM screening_runs WHERE project_id=?", (project_id,))}
@@ -111,4 +113,6 @@ def list_project_jobs(db, project_id: str) -> list[dict]:
             continue
         result.append({"id": job_id, "kind": kind, "status": status, "error": error,
                        "attempts": attempts, "updated_at": updated, "payload": payload})
+        if limit is not None and len(result) >= limit:
+            break
     return result

@@ -257,16 +257,30 @@ def hybrid_search_details(db, project_id: str, revision: str, rq: str, k: int,
     if terms:
         expression = " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
         try:
-            with closing(sqlite3.connect(":memory:")) as search_db:
-                search_db.execute("CREATE VIRTUAL TABLE passages USING fts5(passage_id UNINDEXED, text)")
-                search_db.executemany(
-                    "INSERT INTO passages(passage_id,text) VALUES (?,?)",
-                    ((row[0], row[2]) for row in rows),
-                )
-                lexical = [row[0] for row in search_db.execute(
-                    "SELECT passage_id FROM passages WHERE passages MATCH ? ORDER BY bm25(passages),passage_id LIMIT ?",
-                    (expression, k),
-                )]
+            has_persistent_fts = (
+                len(indexes) == len(document_ids)
+                and all(row[3] for row in indexes)
+                and bool(db.connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='ai_passage_fts'"
+                ).fetchone())
+            )
+            if has_persistent_fts:
+                matches = db.connection.execute(
+                    "SELECT passage_id FROM ai_passage_fts WHERE ai_passage_fts MATCH ? ORDER BY bm25(ai_passage_fts),passage_id",
+                    (expression,),
+                ).fetchall()
+                lexical = [row[0] for row in matches if row[0] in candidates][:k]
+            else:
+                with closing(sqlite3.connect(":memory:")) as search_db:
+                    search_db.execute("CREATE VIRTUAL TABLE passages USING fts5(passage_id UNINDEXED, text)")
+                    search_db.executemany(
+                        "INSERT INTO passages(passage_id,text) VALUES (?,?)",
+                        ((row[0], row[2]) for row in rows),
+                    )
+                    lexical = [row[0] for row in search_db.execute(
+                        "SELECT passage_id FROM passages WHERE passages MATCH ? ORDER BY bm25(passages),passage_id LIMIT ?",
+                        (expression, k),
+                    )]
         except sqlite3.OperationalError as exc:
             warnings.append(f"Tìm theo từ khóa không khả dụng: {exc}")
     scores = {}

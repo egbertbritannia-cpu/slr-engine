@@ -69,3 +69,52 @@ def test_v2_page_outputs_do_not_replace_reviewed_decision(study, fake_services):
     assert current_v2(db,paper,revision)['id']==before['id']
     assert db.connection.execute('SELECT COUNT(*) FROM v2_page_results WHERE run_id=?',(run,)).fetchone()[0]==2
     assert db.connection.execute("SELECT COUNT(*) FROM jobs WHERE status='pending'").fetchone()[0]==0
+
+
+def test_v2_multipage_allows_unknown_exclusions_on_unrelated_pages_and_overlaps_long_pages(study, fake_services):
+    import pymupdf
+    from slr_engine.workflows.extraction.documents import attach_pdf
+    from slr_engine.workflows.screening.screening import decide
+    from slr_engine.workflows.screening.v2 import _chunk_offsets, process_v2_page, start_v2, v2_summary
+    from slr_engine.workflows.search.discovery import list_papers
+
+    db, project, revision, _ = study
+    included_paper(study)
+    paper = next(p["id"] for p in list_papers(db, project, revision) if p["title"] == "Museum dialogue evaluation")
+    decide(db, project, revision, paper, "V1", "INCLUDE", "Eligible", "Museum dialogue evaluation", "researcher")
+    doc_pdf = pymupdf.open()
+    p1 = doc_pdf.new_page()
+    p1.insert_text((72, 72), "Published in 2023. Evaluates heritage visual question answering benchmark.")
+    p2 = doc_pdf.new_page()
+    p2.insert_text((72, 72), "References: [1] Smith 2019.")
+    attach_pdf(db, project, paper, doc_pdf.tobytes())
+    assert _chunk_offsets(4000, 3500, 250) == [0, 3250]
+    assert _chunk_offsets(3500, 3500, 250) == [0]
+
+    enqueue_identity(fake_services)
+    valid_page1 = {"json": {"response": json.dumps({
+        "branches": [{"id": "B1", "answer": "YES", "quote": "heritage visual question answering benchmark"},
+                     {"id": "B2", "answer": "UNKNOWN", "quote": ""}],
+        "exclusions": [{"id": "E1", "answer": "NO", "quote": "Published in 2023"}],
+    })}}
+    unrelated_page2 = {"json": {"response": json.dumps({
+        "branches": [{"id": "B1", "answer": "UNKNOWN", "quote": ""},
+                     {"id": "B2", "answer": "UNKNOWN", "quote": ""}],
+        "exclusions": [{"id": "E1", "answer": "UNKNOWN", "quote": ""}],
+    })}}
+    fake_services.enqueue("POST", "/api/generate", valid_page1, unrelated_page2)
+    run = start_v2(db, project, revision, paper, "model")
+    for _ in range(2):
+        assert run_next(db, {"v2_page": process_v2_page})
+    summary = v2_summary(db, run)
+    assert summary["label"] == "INCLUDE"
+    assert summary["page"] == 1
+
+    # Review Focus #1: malformed/invalid chunk on page 2 must NOT clear exclusions to INCLUDE
+    enqueue_identity(fake_services)
+    fake_services.enqueue("POST", "/api/generate", valid_page1, {"json": {"response": "malformed"}})
+    bad_run = start_v2(db, project, revision, paper, "model")
+    for _ in range(2):
+        assert run_next(db, {"v2_page": process_v2_page})
+    assert v2_summary(db, bad_run)["label"] == "Unsure"
+

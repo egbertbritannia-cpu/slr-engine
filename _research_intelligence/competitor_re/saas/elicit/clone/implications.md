@@ -1,0 +1,7 @@
+# Strategic Implications for `slr-engine` — Elicit
+
+1. **Validate "Adjunct Precision vs Traditional Recall" Positioning**: Independent studies (`PMC12483133`, `osf.io/cyu3m_v1`, `10.64898/2026.10.02.26364621`) prove Elicit cannot safely replace Boolean + multi-database systematic searches (`33.3%–39.5%` sensitivity). `slr-engine`'s multi-source import + deterministic Boolean + snowballing + human-gated AI workflow is methodologically stronger for PRISMA compliance `[doc SRC-028]` `[doc SRC-029]` `[doc SRC-030]`.
+2. **Adopt Sentence-Cited Full-Text Screening Rejections**: Requiring normalized verbatim substring quotes (`evidence.py`) not just on *extracted evidence values* (`SCR-07`) but also on *Stage-2 full-text screening exclusions* (`SCR-05`) directly matches Elicit's most praised UX pattern (`85%` helpfulness in `10.64898/2026.10.02.26364621`) `[doc SRC-005]` `[doc SRC-030]`.
+3. **Add Retraction Hygiene (`exclude_retracted`) Before Screening**: Checking OpenAlex/CrossRef `is_retracted` status at ingest (`SCR-03`) closes a major integrity gap (`R-003`) `[doc SRC-003]`.
+4. **Never Adopt Opaque Credit Metering**: Elicit's Trustpilot reviews (`"runs through credit in no time"`, `"Very poor value for money"`) reinforce `slr-engine`'s zero-token local Ollama advantage `[doc SRC-032]`.
+5. **Keep Checkpoint-Resumable Worker Jobs**: Implementing Ollama-unavailable graceful job pause/resume (`core/jobs.py`) mirrors Elicit's `pausedForInsufficientQuota` resilience without cloud billing lock-in `[doc SRC-003]`.

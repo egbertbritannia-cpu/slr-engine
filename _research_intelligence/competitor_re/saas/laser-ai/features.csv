@@ -1,0 +1,26 @@
+feature,area,priority,original,clone,notes
+RIS / TXT-RIS batch reference import,Ingestion,must,yes,yes,slr-engine supports RIS/BibTeX/CSV/OpenAlex/S2 in workflows/search/discovery.py (SCR-03)
+SuperDeduper 4-tier confidence clustering & lowest-pair rule,Deduplication,must,yes,partial,dedup.py has DOI auto-merge + RapidFuzz>=92 manual queue; lacks 4 confidence buckets & multi-field scoring
+Side-by-side field diff & primary record priority selection,Deduplication,should,yes,partial,SCR-03 resolves dedup_candidates; lacks word-level green/orange diff highlights
+Screening Decision Logic Generator (promptless criterion tree),Screening Setup,must,yes,no,protocol.py stores IC/EC; automation.py uses prompt templates without Yes/No/Unclear tree builder
+Task distribution (Proportional / Individual slider / Open pool),Screening Setup,should,yes,no,SCR-09 uses offline JSON team_imports; no live multi-user task pool
+Modular AI TiAb screening (logic hints + active learning + formatted abstract),TiAb Screening,must,yes,partial,active_learning.py + automation.py (v1_paper) verify quotes; no abstract formatter or logic executor
+Focus Mode 3-pane screening with hotkeys (A / 1-9) & Send decision commit,TiAb Screening,should,yes,partial,SCR-04 supports manual V1 decisions; lacks keyboard hotkeys & 3-pane Focus Mode
+IN vs OUT and OUT vs OUT conflict resolution (exclusion hierarchy),Conflict Resolution,should,yes,partial,crosscheck.py + SCR-08 adjudicate conflicts; no OUT-vs-OUT exclusion hierarchy auto-resolver
+External OpenAlex/Article Galaxy PDF retrieval & filename auto-matching,PDF Management,should,yes,partial,documents.py fetches OA PDFs via Unpaywall; lacks Article Galaxy & Author-Year-Title.pdf auto-matcher
+AI-generated bibliographic references from orphan PDFs,PDF Management,could,yes,no,discovery.py ingests exports/APIs rather than parsing unindexed orphan PDFs
+Full-text AI screening with early-exclusion ordering & PDF highlights,Full-Text Screening,must,yes,partial,screening/v2.py runs page-by-page v2_page with quote checks; lacks early-exclusion tree & highlight overlay
+Relational DEF (Tabs->Sections->Subsections->Fields) with repeating arms/outcomes,Data Extraction,must,yes,partial,extraction.py supports 10-col SWT302 or custom schema; lacks nested repeating arm/outcome subsections
+Hierarchical Controlled Vocabularies (Parent->Child->Sibling),Data Extraction,should,yes,no,evidence_values stores text/rubrics without hierarchical controlled vocabulary dictionaries
+AI text extraction with flashing PDF passage provenance,Data Extraction,must,yes,partial,evidence.py verifies normalized verbatim substrings in PDF text; lacks flashing PDF coordinate jump
+AI table structure recognition & cell-to-DEF mapping,Data Extraction,must,yes,no,documents.py extracts plain text via PyMuPDF without table cell structure mapping
+QA validation stage & field-level AI suggestion acceptance rate telemetry,Quality Assurance,should,yes,partial,crosscheck.py & quality.py audit >=20% evidence; lacks per-field AI acceptance rate telemetry
+Living review incremental batch protection (lock screened primaries),Living Reviews,should,yes,partial,screening_inputs freezes run sets; dedup.py lacks screened-primary lock on incremental import
+Auto-populated PRISMA Flow Diagram with SVG/JPG export,Reporting,must,yes,partial,quality.py & exporting.py generate PRISMA JSON counts; lacks SVG/JPG diagram export
+Flexible Extraction Analysis pivot (group/freeze/type-cast/CSV),Results & Export,should,yes,no,SCR-07 lacks interactive group-by/freeze-column pivot explorer
+Simplified vs Statistical relational CSV extraction export,Results & Export,could,yes,partial,exporting.py produces ZIP/JSON/CSV; lacks Simplified vs Statistical relational split
+Rich-text Report Editor with section locking & Word/PDF export,Reporting,could,yes,no,synthesis.py & rag.py produce structured claims/gaps rather than DOCX/PDF report editing
+Org/Project 2-tier cloud RBAC & FedRAMP/SOC2/ISO27001 hosting,Security & Org,could,yes,skip,Out of scope: slr-engine is offline local-first single-user Windows desktop software
+Canonical SHA-256 protocol & snapshot anti-HARKing locks,Governance,must,no,yes,Unique slr-engine invariant (protocol.py + snapshot.py)
+Blind 20% V1 Cohen kappa cross-check & >=20% evidence audit gate,Quality Assurance,must,no,yes,Unique slr-engine SWT302 gate (crosscheck.py + quality.py)
+Local loopback Ollama inference (zero cloud PDF custody / $0 token cost),Privacy & AI,must,no,yes,Unique slr-engine invariant (core/ollama.py + core/endpoints.py)

@@ -20,7 +20,7 @@ def initialize_schema(connection: sqlite3.Connection) -> None:
         "CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, title TEXT NOT NULL)"
     )
     current_version = connection.execute("PRAGMA user_version").fetchone()[0]
-    if current_version > 19:
+    if current_version > 21:
         raise RuntimeError("Dữ liệu được tạo bằng phiên bản SLR Engine mới hơn.")
     connection.executescript("""
         CREATE TABLE IF NOT EXISTS protocol_versions (
@@ -453,6 +453,44 @@ def initialize_schema(connection: sqlite3.Connection) -> None:
             run_id TEXT NOT NULL, task_key TEXT NOT NULL, raw_output TEXT NOT NULL,
             error TEXT NOT NULL, created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS ai_passage_distillations (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id),
+            question TEXT NOT NULL,
+            passage_id TEXT NOT NULL REFERENCES ai_passages(id),
+            model_digest TEXT NOT NULL,
+            prompt_hash TEXT NOT NULL,
+            score INTEGER NOT NULL,
+            fact TEXT NOT NULL,
+            quote TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(project_id, question, passage_id, model_digest, prompt_hash)
+        );
+        CREATE TABLE IF NOT EXISTS studies (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id),
+            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),
+            label TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS study_papers (
+            study_id TEXT NOT NULL REFERENCES studies(id),
+            paper_id TEXT NOT NULL REFERENCES papers(id),
+            role TEXT NOT NULL DEFAULT 'primary',
+            created_at TEXT NOT NULL,
+            PRIMARY KEY(study_id, paper_id)
+        );
+        CREATE TABLE IF NOT EXISTS source_usage_policies (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id),
+            issn TEXT NOT NULL,
+            publisher TEXT,
+            ai_allowed INTEGER NOT NULL DEFAULT 1,
+            note TEXT NOT NULL DEFAULT '',
+            reviewer TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(project_id, issn)
+        );
     """)
     for table, name, definition in (
         ("jobs", "lease_until", "TEXT"),
@@ -500,6 +538,19 @@ def initialize_schema(connection: sqlite3.Connection) -> None:
         ("ai_claim_traces", "claim_index", "INTEGER"),
         ("ai_retrieval_runs", "batch_id", "TEXT"),
         ("ai_document_indexes", "runtime", "TEXT"),
+        ("papers", "retraction_status", "TEXT NOT NULL DEFAULT 'unknown'"),
+        ("papers", "retraction_source", "TEXT"),
+        ("dedup_candidates", "confidence_score", "REAL"),
+        ("dedup_candidates", "confidence_tier", "TEXT"),
+        ("evidence_values", "bbox_json", "TEXT"),
+        ("evidence_proposals", "bbox_json", "TEXT"),
+        ("rubric_assessments", "framework", "TEXT NOT NULL DEFAULT 'SWT302_4ITEM'"),
+        ("rubric_assessments", "domain_judgments", "TEXT"),
+        ("evidence_values", "study_id", "TEXT REFERENCES studies(id)"),
+        ("evidence_values", "parent_row_id", "TEXT REFERENCES evidence_values(id)"),
+        ("evidence_values", "arm_label", "TEXT"),
+        ("evidence_values", "timepoint_label", "TEXT"),
+        ("evidence_values", "repeat_index", "INTEGER"),
     ):
         _ensure_column(connection, table, name, definition)
     connection.executescript("""
@@ -517,6 +568,12 @@ def initialize_schema(connection: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS jobs_pending_lookup ON jobs(status,available_at);
         CREATE INDEX IF NOT EXISTS stage_reviews_lookup
             ON stage_reviews(project_id,protocol_id,stage);
+        CREATE INDEX IF NOT EXISTS ai_distillations_lookup
+            ON ai_passage_distillations(project_id, question, model_digest, prompt_hash);
+        CREATE INDEX IF NOT EXISTS studies_project_protocol
+            ON studies(project_id, protocol_id);
+        CREATE INDEX IF NOT EXISTS evidence_study_lookup
+            ON evidence_values(study_id, protocol_id, field);
     """)
     if current_version < 6:
         connection.execute("""
@@ -524,5 +581,5 @@ def initialize_schema(connection: sqlite3.Connection) -> None:
             WHERE length(year)>4 AND substr(year,1,4) GLOB '[12][0-9][0-9][0-9]'
               AND substr(year,5,1) NOT GLOB '[0-9]'
         """)
-    connection.execute("PRAGMA user_version = 19")
+    connection.execute("PRAGMA user_version = 21")
     connection.commit()

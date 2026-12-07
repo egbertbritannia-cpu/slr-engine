@@ -1,0 +1,19 @@
+# Sources
+
+| ID | Title | URL | Type | Read on | Gives |
+|---|---|---|---|---|---|
+| SRC-001 | Silvi Pricing & Feature Comparison Matrix | https://silvi.ai/pricing | pricing | 2026-12-06 | Basic Free, Plus Individual (€19/mo, €230/yr, 1 seat), Plus Team (€55/mo, €660/yr, 5 seats), Rapid/Plus feature matrix, EU trademark |
+| SRC-002 | Silvi Terms of Service | https://silvi.ai/terms-of-service | terms | 2026-12-06 | Silvi ApS (Denmark), GDPR, Stripe billing, 3-month account deletion grace period, non-use of non-public uploaded PDFs, IP clause |
+| SRC-003 | Silvi 101 Quickstart Guide | https://silvi.ai/docs/silvi-101 | docs | 2026-12-06 | 6-step end-to-end loop, `Demo Asthma Review` onboarding, PubMed query import, left taskbar navigation (`Full Text`, `Analysis`) |
+| SRC-004 | Silvi Docs: Import Studies With Silvi Plugin | https://silvi.ai/docs/silvi-plugin | docs | 2026-12-06 | `Save to Silvi` Chrome Web Store extension for 1-click PubMed/ERIC/OpenAlex capture into selected project |
+| SRC-005 | Silvi Docs: Import from PubMed & OpenAlex | https://silvi.ai/docs/import-from-pubmed | docs | 2026-12-06 | PubMed search string import (`Save` -> `Fetch`); paired with `/docs/import-from-open-alex` (search URL paste) and `/docs/importing-ris` |
+| SRC-006 | Silvi Docs: Auto Deduplication | https://silvi.ai/docs/deduplication | docs | 2026-12-06 | Auto-dedup across databases, `Studies with duplicates` filter, duplicate badge count, `This is not a duplicate` unmerge & manual merge |
+| SRC-007 | Silvi Docs: Bulk Screening & Filters | https://silvi.ai/docs/bulk-screening | docs | 2026-12-06 | Multi-select (`Ctrl+Click`/`Shift+Down`) simultaneous abstract viewer (`Bulk View`), keyword highlighting, `Decisions`/`Your Work`/`Suggestions` filters, Owner-only AI suggestions gate |
+| SRC-008 | Silvi Docs: How to Screen Studies with AI | https://silvi.ai/docs/screen-studies-with-ai | docs | 2026-12-06 | Silvi Plus gate, project description + per-criterion prompts, `Screen studies`, `Suggestions -> Exclude -> [criterion]`, `Use AI decisions` bulk apply |
+| SRC-009 | Silvi Docs: How to Extract Data & Optimize Prompts | https://silvi.ai/docs/data-extraction | docs | 2026-12-06 | 3 tag types (`Text`, `Numeric`, `Category`), color coding, PDF highlight-to-tag (`Enter`), `Add data`, `Analysis` CSV/Excel export; paired with `/docs/use-ai-to-extract-data` & `/docs/prompt-optimization` |
+| SRC-010 | Silvi Docs: Use AI to Extract Data | https://silvi.ai/docs/use-ai-to-extract-data | docs | 2026-12-06 | Silvi Plus `Let AI extract` button, right-column extracted tags, click-tag-to-paragraph PDF jump, human `Approve` / delete gate |
+| SRC-011 | Silvi Docs: Blinding & Assigning Studies | https://silvi.ai/docs/blinding | docs | 2026-12-06 | `Settings -> Blinding` (blind decisions/data/QA per user) and `/docs/assign-studies` bulk `Assign to user` (Silvi Plus) |
+| SRC-012 | Silvi News: Introducing Risk of Bias & Critical Appraisal | https://silvi.ai/news/critical-appraisal | changelog | 2026-12-06 | June 2026 dedicated RoB phase supporting `RoB2`, `AMSTAR2`, `NOS` with signaling-question AI suggestions, rationale, PDF highlights, and official scoring |
+| SRC-013 | Silvi Docs: Accessing Papers Using Their DOIs | https://silvi.ai/docs/accessing-papers-using-their-dois | docs | 2026-12-06 | Auto OA PDF/abstract retrieval + DOI click fallback, manual `Edit` abstract entry, and `Browse files` PDF upload |
+| SRC-014 | Silvi Comparison: Silvi vs Covidence & Rayyan | https://silvi.ai/comparisons/silvi-vs-covidence | docs | 2026-12-06 | Minimum 1 include + 1 exclude seed for AI screening (vs 25 Covidence / 50 Rayyan), embedded PDF+list split view, university-library proxy PDF fetch via extension, in-app plotting |
+| SRC-015 | Silvi Docs: Filtering Studies (Owner Gate) | https://silvi.ai/docs/filters | docs | 2026-12-06 | Explicit rule that `Suggestions` AI screening filters are visible ONLY to project owners (`R-008`) |

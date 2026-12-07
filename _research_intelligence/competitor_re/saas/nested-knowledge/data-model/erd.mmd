@@ -1,0 +1,14 @@
+erDiagram
+    E001_ORGANIZATION ||--o{ E002_MEMBER_ROLE : has_members
+    E001_ORGANIZATION ||--o{ E003_NEST : owns
+    E001_ORGANIZATION ||--o{ E011_USAGE_RIGHTS : governs
+    E003_NEST ||--o{ E004_NEST_VERSION : snapshots
+    E003_NEST ||--o{ E005_SEARCH : executes
+    E003_NEST ||--o{ E006_STUDY : contains
+    E003_NEST ||--o{ E008_TAG_NODE : defines
+    E003_NEST ||--o{ E012_MANUSCRIPT : produces
+    E005_SEARCH }o--o{ E006_STUDY : retrieves
+    E006_STUDY ||--o{ E007_SCREENING : evaluated_by
+    E006_STUDY }o--o{ E008_TAG_NODE : tagged_with
+    E006_STUDY ||--o{ E009_MA_VALUE : quantifies
+    E006_STUDY ||--o{ E010_APPRAISAL : appraised_by

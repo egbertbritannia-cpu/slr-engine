@@ -1,0 +1,13 @@
+{
+  "checkpoint_id": "checkpoint_001_full_comprehension",
+  "created_at_utc": "2026-12-06T11:39:41Z",
+  "git_commit": "d059531662c7e4ac0d782ba038185417c16a2ac4",
+  "status": "COMPLETED",
+  "in_scope_files_verified": 196,
+  "remaining_in_scope_files": [],
+  "unresolved_research_questions": [
+    "Real-corpus pre-locked holdout AI benchmark (EXP-07) remains NOT_STARTED (unmeasured on human gold labels).",
+    "Real-RQ Cultural Heritage VQA pilot lacks independent human signoff (human_signoff=false) and 4/7 V1-retained papers are paywalled."
+  ],
+  "next_recommended_action": "Fix P0 v2_summary UNKNOWN aggregation bug in src/slr_engine/workflows/screening/v2.py and stages.py vs quality.py timestamp inequality, or assemble human-labeled ai_evaluation_sets for EXP-07."
+}

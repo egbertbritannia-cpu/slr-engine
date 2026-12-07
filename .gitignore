@@ -14,3 +14,5 @@ artifacts/test-runs/
 .coverage
 htmlcov/
 test-results/
+_external_harnesses/
+.superpowers/

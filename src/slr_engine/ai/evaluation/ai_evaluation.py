@@ -5,13 +5,75 @@ import json
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from slr_engine.ai.active_learning import select_prioritized_order
 from slr_engine.workflows.reporting.quality import current_evidence, effective_decisions, latest_by
 from slr_engine.workflows.reporting.snapshot import get_snapshot
 
 
+def compute_wss_at_recall(labels: list[str], target_recall: float = 0.95) -> float | None:
+    """Compute Work Saved over Sampling at ``target_recall`` (Cohen et al., 2006)."""
+    if not 0.0 < target_recall <= 1.0:
+        raise ValueError("target_recall phải nằm trong khoảng (0, 1].")
+    total = len(labels)
+    relevant_total = sum(1 for label in labels if label == "INCLUDE")
+    if total == 0 or relevant_total == 0:
+        return None
+    found = 0
+    for idx, label in enumerate(labels, 1):
+        if label == "INCLUDE":
+            found += 1
+        if found / relevant_total >= target_recall:
+            return target_recall - (idx / total)
+    return None
+
+
+def compute_atd(labels: list[str]) -> float | None:
+    """Compute Average Time to Discovery (1-indexed mean rank of relevant papers)."""
+    positions = [idx for idx, label in enumerate(labels, 1) if label == "INCLUDE"]
+    if not positions:
+        return None
+    return sum(positions) / len(positions)
+
+
+def compute_al_loss(labels: list[str]) -> float | None:
+    """Compute normalized ranking loss area between oracle and observed recall curve."""
+    total = len(labels)
+    positions = [idx for idx, label in enumerate(labels, 1) if label == "INCLUDE"]
+    relevant_total = len(positions)
+    if total == 0 or relevant_total == 0:
+        return None
+    if relevant_total == total:
+        return 0.0
+    min_rank_sum = relevant_total * (relevant_total + 1) / 2.0
+    return (sum(positions) - min_rank_sum) / (relevant_total * (total - relevant_total))
+
+
+def compute_recall_curve(labels: list[str]) -> list[float]:
+    """Compute cumulative recall at each screening step."""
+    relevant_total = sum(1 for label in labels if label == "INCLUDE")
+    if not labels or relevant_total == 0:
+        return []
+    found = 0
+    curve: list[float] = []
+    for label in labels:
+        if label == "INCLUDE":
+            found += 1
+        curve.append(found / relevant_total)
+    return curve
+
+
+def compute_erf_at_budget(labels: list[str], budget: int) -> float | None:
+    """Compute Extra Relevant Found recall gain over random baseline at ``budget``."""
+    total = len(labels)
+    relevant_total = sum(1 for label in labels if label == "INCLUDE")
+    if total == 0 or relevant_total == 0 or budget <= 0:
+        return None
+    effective_budget = min(budget, total)
+    found_at_budget = sum(1 for label in labels[:effective_budget] if label == "INCLUDE")
+    return (found_at_budget / relevant_total) - (effective_budget / total)
+
+
 def _replay_active_learning(manifest: dict, content: dict, budget: int) -> dict:
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    from sklearn.linear_model import LogisticRegression
 
     papers = {paper["id"]: paper for paper in content["papers"]}
     aliases = {row["duplicate_id"]: row["canonical_id"] for row in content.get("paper_aliases", [])}
@@ -54,30 +116,43 @@ def _replay_active_learning(manifest: dict, content: dict, budget: int) -> dict:
         paper = frozen_metadata.get(row["paper_id"], papers[row["paper_id"]])
         return str(paper.get("title") or "") + " " + str(paper.get("abstract") or "")
 
+    al_config = (content.get("protocol", {}).get("content", {}).get("active_learning") or {})
+    algorithm = al_config.get("algorithm", "elas_hybrid")
+    hybrid_ratio = float(al_config.get("hybrid_ratio", 0.95))
+    seed = int(al_config.get("seed", 42))
+
     baseline = sum(row["label"] == "INCLUDE" for row in replay[:budget])
     remaining = list(replay)
     observed = list(train)
-    read = []
-    while remaining and len(read) < budget:
-        vectorizer = TfidfVectorizer()
-        try:
-            vectors = vectorizer.fit_transform([text(row) for row in observed])
-            classifier = LogisticRegression(random_state=42)
-            classifier.fit(vectors, [row["label"] for row in observed])
-            probability = classifier.predict_proba(vectorizer.transform([text(row) for row in remaining]))
-            label_index = list(classifier.classes_).index("INCLUDE")
-            selected = max(range(len(remaining)), key=lambda index: (probability[index][label_index], -index))
-        except ValueError as exc:
-            if "empty vocabulary" not in str(exc):
-                raise
-            selected = 0
+    full_read = []
+    while remaining:
+        order, _ = select_prioritized_order(
+            [text(row) for row in observed],
+            [row["label"] for row in observed],
+            [text(row) for row in remaining],
+            algorithm=algorithm,
+            hybrid_ratio=hybrid_ratio,
+            seed=seed + len(full_read),
+        )
+        selected = order[0]
         item = remaining.pop(selected)
-        read.append(item)
+        full_read.append(item)
         observed.append(item)
-    return {"status": "measured", "budget": budget, "baseline_found": baseline,
-            "active_found": sum(row["label"] == "INCLUDE" for row in read),
-            "relevant_total": sum(row["label"] == "INCLUDE" for row in replay),
-            "read_ids": [row["paper_id"] for row in read]}
+    read = full_read[:max(0, budget)]
+    full_labels = [row["label"] for row in full_read]
+    return {
+        "status": "measured",
+        "budget": budget,
+        "baseline_found": baseline,
+        "active_found": sum(row["label"] == "INCLUDE" for row in read),
+        "relevant_total": sum(row["label"] == "INCLUDE" for row in replay),
+        "read_ids": [row["paper_id"] for row in read],
+        "wss_95": compute_wss_at_recall(full_labels, 0.95),
+        "atd": compute_atd(full_labels),
+        "loss": compute_al_loss(full_labels),
+        "erf_at_budget": compute_erf_at_budget(full_labels, budget),
+        "recall_curve": compute_recall_curve(full_labels),
+    }
 
 
 def assess_claim(db, trace_id: str, claim_index: int, supported: bool,
@@ -196,14 +271,19 @@ def evaluate_ai(db, snapshot_id: str, eval_set_id: str) -> dict:
             continue
         measured_cells += 1
         predictions = proposals_by_field.get((run["id"], field), []) if run else []
-        prediction = predictions[0] if predictions else None
         observed = current.get((paper_id, field))
         expected_value = str(reference_cell["value"]).strip()
-        valid_prediction = (prediction and prediction["status"] != "invalid_quote"
-                            and prediction["value"].strip() == expected_value)
+        expected_norm = " ".join(expected_value.split()).casefold()
+        matched_prediction = next(
+            (p for p in predictions
+             if p["status"] != "invalid_quote" and " ".join(str(p["value"]).split()).casefold() == expected_norm),
+            None,
+        )
+        prediction = matched_prediction or (predictions[0] if predictions else None)
+        valid_prediction = matched_prediction is not None
         if valid_prediction:
             correct += 1
-        if observed and observed["value"].strip() == expected_value:
+        if observed and " ".join(str(observed["value"]).split()).casefold() == expected_norm:
             approved_correct += 1
         if not prediction:
             missing_proposals += 1
@@ -311,6 +391,9 @@ def evaluate_ai(db, snapshot_id: str, eval_set_id: str) -> dict:
         "claim_support": supported / len(assessments) if assessments else None,
         "active_recall_at_budget": (replay["active_found"] / replay["relevant_total"]
                                     if replay.get("relevant_total") else None),
+        "wss_95": replay.get("wss_95"),
+        "atd": replay.get("atd"),
+        "al_loss": replay.get("loss"),
     }
     denominators = {"retrieval_queries": len(recall_values), "reranked_queries": len(ranks_after),
                     "hybrid_queries": len(recall_before),

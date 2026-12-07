@@ -75,3 +75,28 @@ def test_only_approved_current_edges_expand_context(study, monkeypatch):
             assert len(json.loads(archive.read('ai/relations.json'))['edges']) == expected
             history = json.loads(archive.read('audit/ai-relation-history.json'))
             assert history
+
+
+def test_graph_skips_same_paper_pairs_and_caps_neighbors(study, monkeypatch):
+    db, project, revision, _ = study
+    paper, document = included_paper(study)
+    second = next(row["id"] for row in list_papers(db, project, revision) if row["id"] != paper)
+    title = next(row["title"] for row in list_papers(db, project, revision) if row["id"] == second)
+    decide(db, project, revision, second, "V1", "INCLUDE", "Synthetic", title, "researcher")
+    second_document = attach_pdf(db, project, second, (FIXTURES / "source.pdf").read_bytes())
+    decide(db, project, revision, second, "V2", "INCLUDE", "Synthetic", QUOTE, "researcher",
+           page=1, near_rq=["P", "I", "O"])
+    # Two quoted evidence cells on `paper`, one on `second` -> only 2 cross-paper pairs (not 3!)
+    save_evidence(db, project, revision, paper, "Metric", "Recall", document, 1, QUOTE, "researcher")
+    save_evidence(db, project, revision, paper, "Kết quả", "0.8", document, 1, QUOTE, "researcher")
+    save_evidence(db, project, revision, second, "Metric", "Recall", second_document, 1, QUOTE, "researcher")
+    for module in (retrieval, evidence_graph):
+        monkeypatch.setattr(module, "model_identity", lambda model: "digest")
+        monkeypatch.setattr(module, "ollama_version", lambda: "runtime")
+    monkeypatch.setattr(retrieval, "_embeddings", lambda model, texts: [[1.0] for _ in texts])
+    for doc in (document, second_document):
+        retrieval.index_document(db, project, doc, "embedding")
+    snap = create_snapshot(db, revision)
+    queued = evidence_graph.queue_edge_proposals(db, snap, "model")
+    assert queued == 2
+

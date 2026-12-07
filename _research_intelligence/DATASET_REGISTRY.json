@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-06T11:44:54Z",
+  "datasets": [
+    {
+      "dataset_id": "DS-01",
+      "name": "Synthetic SLR & Pre-Locked Gold Evaluation Fixtures",
+      "location": "tests/fixtures/slr/",
+      "dataset_kind": "synthetic",
+      "certainty": "VERIFIED",
+      "files": [
+        {
+          "path": "tests/fixtures/slr/records.csv",
+          "records": 4,
+          "format": "CSV"
+        },
+        {
+          "path": "tests/fixtures/slr/records.ris",
+          "records": 2,
+          "format": "RIS"
+        },
+        {
+          "path": "tests/fixtures/slr/snowball.bib",
+          "records": 1,
+          "format": "BibTeX"
+        },
+        {
+          "path": "tests/fixtures/slr/reviewer-example.csv",
+          "records": 1,
+          "format": "CSV"
+        },
+        {
+          "path": "tests/fixtures/slr/source.pdf",
+          "pages": 3,
+          "size_bytes": 1910,
+          "format": "PDF"
+        },
+        {
+          "path": "tests/fixtures/slr/evaluation/workflow-gold.json",
+          "records": 6,
+          "splits": {
+            "train": 2,
+            "replay": 2,
+            "holdout": 2
+          },
+          "extraction_gold_items": 2,
+          "retrieval_gold_queries": 2,
+          "format": "JSON"
+        }
+      ],
+      "provenance": "100% synthetic test fixtures (10.1000/* DOIs) paired with FakeOllamaHandler in tests/support/fake_services.py.",
+      "leakage_audit": "Disjoint train/replay/holdout splits enforced by evaluation_sets.py; active_learning.py excludes holdout paper_ids during training.",
+      "bias_and_limitations": "Synthetic toy text only (N=6); validates pipeline mechanics (quality_scope='synthetic_only'), NOT real-world LLM/ML generalization."
+    },
+    {
+      "dataset_id": "DS-02",
+      "name": "Pre-Reorganization Workspace Compatibility Fixture",
+      "location": "tests/fixtures/slr/compatibility/ai17-workspace.zip",
+      "dataset_kind": "synthetic_regression_snapshot",
+      "certainty": "VERIFIED",
+      "schema": {
+        "sqlite_bytes": 778240,
+        "pragma_user_version": 19,
+        "frozen_at_commit": "39e7005"
+      },
+      "provenance": "Frozen workspace archive verifying post-reorganization backward compatibility in test_repository_compatibility.py.",
+      "leakage_audit": "N/A (schema & path migration fixture).",
+      "bias_and_limitations": "Single workspace snapshot; schema 18->19 migration tested separately via schema18-upgrade.json."
+    },
+    {
+      "dataset_id": "DS-03",
+      "name": "Real-RQ Cultural Heritage VQA Pilot Corpus (2020-2023)",
+      "location": "artifacts/test-runs/20261205/real-rq-data/slr.sqlite3",
+      "dataset_kind": "real_literature_pilot",
+      "certainty": "VERIFIED",
+      "sample_counts": {
+        "raw_api_records": 105,
+        "semantic_scholar_records": 23,
+        "openalex_countersearch_records": 82,
+        "unusable_source_errors": 1,
+        "valid_source_records": 104,
+        "exact_doi_auto_merges": 4,
+        "canonical_papers": 100,
+        "unresolved_fuzzy_dedup_candidates": 2,
+        "v1_exclude": 93,
+        "v1_include": 5,
+        "v1_unsure": 2,
+        "v2_include_with_oa_pdf": 3,
+        "v2_unavailable_paywalled": 4,
+        "parsed_pdf_pages": 43,
+        "parsed_pdf_chars": 144006,
+        "indexed_ai_passages": 160,
+        "current_evidence_cells": 30,
+        "historical_evidence_rows": 35,
+        "synthesis_claims": 3,
+        "recorded_research_gaps": 0,
+        "locked_ai_evaluation_sets": 0
+      },
+      "included_studies": [
+        {
+          "paper_id": "ad6b5a66",
+          "citation": "Bongini et al. (2020), DOI 10.1088/1757-899X/949/1/012074",
+          "dataset": "Artpedia (30 paintings)",
+          "key_metric": "Accuracy 0.570"
+        },
+        {
+          "paper_id": "43e14fc5",
+          "citation": "Bongini et al. (2022), arXiv:2207.12101",
+          "dataset": "Artpedia (30 paintings)",
+          "key_metric": "Accuracy 0.557 (visual+GPT-3) / 0.719 (contextual)"
+        },
+        {
+          "paper_id": "e9521ee7",
+          "citation": "Becattini et al. (2023), VISCOUNTH (Zenodo)",
+          "dataset": "VISCOUNTH (6,493,867 QA pairs)",
+          "key_metric": "Category-mean F1 0.61 / EM 0.51"
+        }
+      ],
+      "provenance": "Queried live on 2026-12-04/05; Semantic Scholar retried/cached in semantic-live-retry.json after HTTP 429; V1 screened by deterministic 2020-2023 year script (screen_real_acceptance.py) + AI acceptance reviewer (human_signoff=false).",
+      "leakage_audit": "Zero ai_evaluation_sets defined (0 rows); no train/holdout split exists on DS-03.",
+      "bias_and_limitations": [
+        "Open-access survival bias: 4/7 (57.1%) V1-retained papers excluded as V2 UNAVAILABLE due to Springer/IEEE/ACM/CVF paywalls.",
+        "Author-group & dataset non-independence: all 3 included papers come from overlapping Italian research groups (Bongini/Becattini/Del Bimbo), and Bongini 2020 & 2022 share the exact 30-painting Artpedia split.",
+        "AI-only screening and cross-check (acceptance-agent vs /root/acceptance_audit); zero human domain signoff."
+      ]
+    },
+    {
+      "dataset_id": "DS-04",
+      "name": "FPT University SWT302 Coursework Specification Corpus",
+      "location": "references/coursework/week7_full_content.md",
+      "dataset_kind": "normative_methodology_reference",
+      "certainty": "VERIFIED",
+      "sample_counts": {
+        "markdown_lines": 2480,
+        "markdown_bytes": 200829,
+        "raw_html_exports": 2
+      },
+      "provenance": "SWT302 Weeks 6-7 RBL-1, RBL-2, RBL-3, and RBL-0 instructional specification.",
+      "leakage_audit": "N/A (normative rulebook).",
+      "bias_and_limitations": "RBL-1 and RBL-2 rules are implemented in slr_engine; RBL-3 proposal writing & Wilcoxon/McNemar power analysis are out of current MVP scope."
+    }
+  ]
+}

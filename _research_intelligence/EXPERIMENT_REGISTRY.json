@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-06T11:44:54Z",
+  "experiments": [
+    {
+      "exp_id": "EXP-01",
+      "title": "Full Offline Automated Verification Suite (Unit + Integration + Playwright E2E)",
+      "runner": "pytest -m 'not live'",
+      "environment": {
+        "python": "3.11.16",
+        "sqlite": "3.50.4",
+        "playwright_chromium": "159.0.8154.6",
+        "llm": "FakeOllamaHandler"
+      },
+      "dataset_id": "DS-01, DS-02",
+      "status": "COMPLETED",
+      "certainty": "VERIFIED",
+      "output_artifacts": [
+        "artifacts/test-runs/20261206/main-merge-tests.log"
+      ],
+      "summary": "87 passed, 1 deselected in 121.02s across core workflows, AI guardrails, and 14 Classic Mac UI screens."
+    },
+    {
+      "exp_id": "EXP-02",
+      "title": "17,000-Paper Scale & SIGKILL Worker Crash-Recovery Benchmark",
+      "runner": "tests/integration/core/test_scale.py & tests/integration/core/test_recovery.py",
+      "environment": {
+        "sqlite_mode": "WAL",
+        "lease_seconds": 300
+      },
+      "dataset_id": "Synthetic 17,000 CSV rows (modeled on 16,609-record Museum Paper 1)",
+      "status": "COMPLETED",
+      "certainty": "VERIFIED",
+      "output_artifacts": [
+        "artifacts/test-runs/20261206/main-merge-tests.log"
+      ],
+      "summary": "Imports/deduplicates 17,000 records, queues 17,000 V1 jobs, and verifies zero duplicate side-effects after mid-job process termination."
+    },
+    {
+      "exp_id": "EXP-03",
+      "title": "Pre-Locked Synthetic Measured AI Workflow (12-Metric Harness Validation)",
+      "runner": "tests/integration/ai/test_ai_measured_workflow.py",
+      "environment": {
+        "model": "test-model (digest-1)",
+        "runtime": "fake-ollama-0.0-test",
+        "random_seed": 42
+      },
+      "dataset_id": "DS-01 (workflow-gold.json, N=6: 2 train / 2 replay / 2 holdout)",
+      "status": "COMPLETED",
+      "certainty": "VERIFIED",
+      "output_artifacts": [
+        "artifacts/test-runs/20261205/measured-workflow-report.json",
+        "artifacts/test-runs/20261205/evaluation-export-check.json",
+        "artifacts/test-runs/20261205/holdout-training-check.json"
+      ],
+      "summary": "Validates pre-locked evaluation set mechanics and post-freeze job timestamp enforcement; synthetic fake LLM metrics = 1.0 (recall@1 = 0.5 over 2 gold pages)."
+    },
+    {
+      "exp_id": "EXP-04",
+      "title": "Clean Installed Package Live Ollama Smoke Test",
+      "runner": "acceptance-scripts.zip::check_installed_live.py & check_installed_ui.py",
+      "environment": {
+        "ollama": "0.20.2",
+        "gen_model": "qwen3.5:4b (65ebc2679104)",
+        "embed_model": "nomic-embed-text (0a109f422b47)",
+        "temperature": 0
+      },
+      "dataset_id": "1-paper synthetic recall PDF",
+      "status": "COMPLETED",
+      "certainty": "VERIFIED",
+      "output_artifacts": [
+        "artifacts/test-runs/20261205/installed-live-result.json",
+        "artifacts/test-runs/20261205/package-check-final.json"
+      ],
+      "summary": "Verified byte-identical installed package execution with live Ollama indexing + RAG on 1 synthetic PDF and Playwright UI persistence across reload."
+    },
+    {
+      "exp_id": "EXP-05",
+      "title": "Real-RQ Cultural Heritage VQA Bounded SLR Acceptance Pilot (2020-2023)",
+      "runner": "acceptance-scripts.zip (run_real_acceptance.py, screen_real_acceptance.py, collect_acceptance_pdfs.py, complete_real_countersearch.py, extract_real_acceptance.py, crosscheck_real_acceptance.py, export_real_acceptance.py)",
+      "environment": {
+        "protocol_profile": "Custom (8d80d9a3...)",
+        "reviewer": "acceptance-agent (AI)",
+        "human_signoff": false
+      },
+      "dataset_id": "DS-03 (105 raw -> 100 deduped -> 3 V2 INCLUDE OA PDFs)",
+      "status": "COMPLETED_WITHOUT_HUMAN_SIGNOFF",
+      "certainty": "VERIFIED",
+      "output_artifacts": [
+        "artifacts/test-runs/20261205/real-rq-data/slr.sqlite3",
+        "artifacts/test-runs/20261205/real-rq-validation.json",
+        "artifacts/test-runs/20261205/real-ai-crosscheck.json",
+        "artifacts/test-runs/20261205/real-rq-final-slr.zip"
+      ],
+      "summary": "End-to-end PRISMA execution on real literature producing 30 verified page-grounded evidence cells and 53-entry export bundle; V1 screening used a deterministic 2020-2023 year filter and extraction cells were hardcoded by the acceptance script."
+    },
+    {
+      "exp_id": "EXP-06",
+      "title": "Real-Corpus Live Ollama GraphRAG & Reranking Grounding Audit",
+      "runner": "acceptance-scripts.zip (synthesize_real_acceptance.py & assess_real_rag_acceptance.py)",
+      "environment": {
+        "ollama": "0.20.2 (port 11435)",
+        "gen_model": "qwen3.5:4b (65ebc2679104)",
+        "embed_model": "nomic-embed-text (0a109f422b47)",
+        "top_k": 5
+      },
+      "dataset_id": "DS-03 (3 OA PDFs, 160 passages, 30 approved evidence cells)",
+      "status": "COMPLETED",
+      "certainty": "VERIFIED",
+      "output_artifacts": [
+        "artifacts/test-runs/20261205/real-rag-result.json",
+        "artifacts/test-runs/20261205/real-rag-quality.json"
+      ],
+      "summary": "Critical negative finding: 5/5 generated claims passed JSON schema and verbatim quote substring checks, yet only 1/5 (claim_support = 0.20) semantically supported its claim (4/5 misattached RoBERTa or category-mean quotes)."
+    },
+    {
+      "exp_id": "EXP-07",
+      "title": "Real-Corpus Pre-Locked Holdout AI Benchmark & Human Efficiency Study",
+      "runner": "slr_engine.ai.evaluation.ai_evaluation.evaluate_ai",
+      "environment": {
+        "status": "unexecuted"
+      },
+      "dataset_id": "Requires human-annotated real-corpus ai_evaluation_sets (train/replay/holdout)",
+      "status": "NOT_STARTED",
+      "certainty": "VERIFIED",
+      "output_artifacts": [
+        "artifacts/test-runs/20261205/completion-audit.json"
+      ],
+      "summary": "Explicitly recorded as real_holdout_quality='unmeasured' in completion-audit.json."
+    }
+  ]
+}

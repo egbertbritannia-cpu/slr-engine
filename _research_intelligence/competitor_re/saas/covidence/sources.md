@@ -1,0 +1,24 @@
+# Sources
+
+| ID | Title | URL | Type | Read on | Gives |
+|---|---|---|---|---|---|
+| SRC-001 | Covidence Pricing | https://www.covidence.org/pricing/ | pricing | 2026-12-06 | Trial cap (500 records), Single ($339/yr), Package ($907/yr), institutional/LMIC policies |
+| SRC-002 | Covidence Terms & Conditions | https://www.covidence.org/terms/ | legal | 2026-12-06 | Veritas Health Innovation Ltd, review data license, 7-day trial deletion, reverse-engineering clause |
+| SRC-003 | Covidence Knowledge Base: Screening studies | https://support.covidence.org/help/screening | docs | 2026-12-06 | Title/abstract, full-text screening, Maybe votes, exclusion reasons, undo, conflict resolution |
+| SRC-004 | Covidence Knowledge Base: How does Covidence detect duplicates | https://support.covidence.org/help/how-does-covidence-detect-duplicates | docs | 2026-12-06 | Automated deduplication matching rules and import quarantine |
+| SRC-005 | Covidence Knowledge Base: Manage duplicates & Study imports | https://support.covidence.org/help/study-imports | docs | 2026-12-06 | RIS, CSV, PubMed XML, EndNote/Zotero/Mendeley/CRS imports, bulk PDF import, OA full text |
+| SRC-006 | Covidence Knowledge Base: Merging and un-merging studies | https://support.covidence.org/help/merging-and-unmerging-studies | docs | 2026-12-06 | Reference-to-study grouping and un-merging |
+| SRC-007 | Covidence Knowledge Base: Tracking and reporting snowballed references | https://support.covidence.org/help/tracking-and-reporting-snowballed-references | docs | 2026-12-06 | Snowballing import tagging and PRISMA reporting |
+| SRC-008 | Covidence Knowledge Base: AI feature - Most relevant sorting | https://support.covidence.org/help/ai-feature-most-relevant-sorting | docs | 2026-12-06 | EPPI-Centre active learning sort thresholds (>=25 votes, >=2 inc, >=2 exc, 100..150k limits) |
+| SRC-009 | Covidence Knowledge Base: AI feature - Cochrane RCT Classifier (tagging & auto-exclude) | https://support.covidence.org/help/ai-feature-remove-references-reporting-on-non-rcts-before-screening | docs | 2026-12-06 | 99.5% sensitivity RCT classifier, opt-in auto-exclude, reversible quarantine tab |
+| SRC-010 | Covidence Knowledge Base: AI feature - Highlight suggestions | https://support.covidence.org/help/ai-feature-highlight-suggestions | docs | 2026-12-06 | LLM keyword suggestions from PICOS/PECOS/PCC criteria, human approval gate |
+| SRC-011 | Covidence Knowledge Base: AI feature - Extraction suggestions | https://support.covidence.org/help/ai-feature-extraction-suggestions | docs | 2026-12-06 | LLM full-text PDF field & intervention arm suggestions with supporting quote |
+| SRC-012 | Covidence Knowledge Base: Data privacy - PDFs and LLM usage | https://support.covidence.org/help/data-privacy-in-covidence-a-guide-to-pdfs-and-llm-usage-e8420512 | docs | 2026-12-06 | LLM PDF processing privacy & non-training posture |
+| SRC-013 | Covidence Knowledge Base: Extraction 2 features & consensus | https://support.covidence.org/help/features-we-will-and-won-t-have-this-month | docs | 2026-12-06 | Extraction 2 templates, live schema updates, single/dual consensus, CSV export limits |
+| SRC-014 | Covidence Knowledge Base: Extraction 1 & Quality Assessment (RoB1/Custom) | https://support.covidence.org/help/how-to-create-a-quality-assessment-template-in-extraction-1 | docs | 2026-12-06 | Cochrane RoB 1, custom judgements (NOS/CASP/MMAT), 1st vs 2nd reviewer permissions |
+| SRC-015 | Covidence Knowledge Base: Exporting data, PRISMA & RevMan | https://support.covidence.org/help/how-to-export-your-data-to-revman-web | docs | 2026-12-06 | RevMan 4-CSV + RIS export, PRISMA flowchart, voting history export limitation |
+| SRC-016 | Covidence Knowledge Base: Can I screen studies offline | https://support.covidence.org/help/can-i-screen-studies-offline | docs | 2026-12-06 | Web-only constraint (no offline mode), mobile-optimised browser view |
+| SRC-017 | Covidence Knowledge Base: Filtering studies during screening | https://support.covidence.org/help/filtering-studies-during-screening | docs | 2026-12-06 | Title/abstract, exact/fuzzy author search, publication year ranking, tag filtering |
+| SRC-018 | Harrison et al. (2020) BMC Med Res Methodol (PMC6958795) | https://pmc.ncbi.nlm.nih.gov/articles/PMC6958795/ | paper | 2026-12-06 | Comparative usability survey (Covidence 93% action / 88% overall score) & user quotes |
+| SRC-019 | Practical Comparison of Systematic Review Software (PMC12947929) | https://pmc.ncbi.nlm.nih.gov/articles/PMC12947929/ | paper | 2026-12-06 | 2026 JMLA comparative review of Covidence, Rayyan, DistillerSR, EPPI-Reviewer |
+| SRC-020 | Digital Tools to Support the Systematic Review Process (PMC12035789) | https://pmc.ncbi.nlm.nih.gov/articles/PMC12035789/ | paper | 2026-12-06 | 2025 JEP taxonomy of end-to-end vs screening tools and studification |

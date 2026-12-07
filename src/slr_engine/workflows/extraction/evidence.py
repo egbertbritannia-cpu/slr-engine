@@ -1,6 +1,7 @@
 """Human-reviewed evidence with document provenance."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+import json
 import math
 import re
 from uuid import uuid4
@@ -13,10 +14,68 @@ from slr_engine.workflows.screening.screening import current_v2
 FIELDS = ("Paper", "Tool/LLM", "Dataset", "Metric", "Đối chứng", "Kết quả", "Code", "Hạn chế", "Gần RQ", "Tin cậy")
 
 
+def validate_field_value(protocol_content: dict, field: str, value: str) -> None:
+    custom = protocol_content.get("evidence_fields") or []
+    if not custom or protocol_content.get("profile") == "SWT302 W7":
+        return
+    fields_by_name = {entry["name"].strip(): entry for entry in custom}
+    entry = fields_by_name.get(field.strip())
+    if entry is None:
+        raise ValueError("Trường không có trong schema protocol.")
+    val = value.strip()
+    if val.upper() == "N/A":
+        return
+    kind = entry["type"]
+    if kind == "number":
+        try:
+            number = float(val)
+            if not math.isfinite(number):
+                raise ValueError
+        except ValueError as exc:
+            raise ValueError("Trường này cần giá trị số.") from exc
+    elif kind == "integer":
+        if not re.fullmatch(r"[+-]?[0-9]+", val):
+            raise ValueError("Trường này cần số nguyên hợp lệ.")
+    elif kind == "boolean":
+        if val.casefold() not in ("true", "false", "yes", "no", "1", "0"):
+            raise ValueError("Trường này cần giá trị boolean (true/false/yes/no/1/0).")
+    elif kind == "date":
+        try:
+            date.fromisoformat(val)
+        except ValueError as exc:
+            raise ValueError("Trường này cần ngày hợp lệ (YYYY-MM-DD).") from exc
+    elif kind == "url":
+        parsed = urlparse(val)
+        if parsed.scheme not in ("https", "http") or not parsed.netloc:
+            raise ValueError("Trường này cần URL http hoặc https.")
+    elif kind == "select_one":
+        options = [str(opt).strip() for opt in (entry.get("options") or [])]
+        if val not in options:
+            raise ValueError(f"Giá trị phải thuộc danh sách lựa chọn: {', '.join(options)}.")
+    elif kind == "select_many":
+        options = [str(opt).strip() for opt in (entry.get("options") or [])]
+        if val.startswith("["):
+            try:
+                parsed_list = json.loads(val)
+            except ValueError as exc:
+                raise ValueError("Giá trị select_many phải là danh sách JSON hoặc phân tách bằng ';'.") from exc
+            if (not isinstance(parsed_list, list) or not parsed_list
+                    or any(not isinstance(item, str) or not item.strip() or item.strip() not in options
+                           for item in parsed_list)):
+                raise ValueError(f"Các lựa chọn phải thuộc danh sách: {', '.join(options)}.")
+        else:
+            parts = [part.strip() for part in val.split(";")]
+            if not parts or any(not part or part not in options for part in parts):
+                raise ValueError(f"Các lựa chọn phải thuộc danh sách: {', '.join(options)}.")
+
+
 def save_evidence(db, project_id: str, revision: str, paper_id: str, field: str, value: str,
                   document_id: str | None, page: int | None, quote: str, reviewer: str,
                   *, numeric_result_verified: bool = False, specific_metric_verified: bool = False,
-                  proposal_id: str | None = None) -> str:
+                  proposal_id: str | None = None, bbox_json: str | None = None,
+                  study_id: str | None = None, parent_row_id: str | None = None,
+                  arm_label: str | None = None, timepoint_label: str | None = None,
+                  repeat_index: int | None = None) -> str:
     protocol = require_frozen(db, revision)
     if protocol["project_id"] != project_id:
         raise ValueError("Protocol không thuộc dự án.")
@@ -29,6 +88,36 @@ def save_evidence(db, project_id: str, revision: str, paper_id: str, field: str,
             raise ValueError("Gần RQ phải khớp PICO đã duyệt ở V2; sửa quyết định V2 trước.")
     if not field.strip() or not value.strip() or not reviewer.strip():
         raise ValueError("Cần trường, giá trị và người duyệt.")
+    if bbox_json is not None and not isinstance(bbox_json, str):
+        raise ValueError("bbox_json phải là chuỗi JSON.")
+    if arm_label is not None and not isinstance(arm_label, str):
+        raise ValueError("arm_label phải là chuỗi.")
+    if timepoint_label is not None and not isinstance(timepoint_label, str):
+        raise ValueError("timepoint_label phải là chuỗi.")
+    clean_arm = arm_label.strip() or None if arm_label is not None else None
+    clean_timepoint = timepoint_label.strip() or None if timepoint_label is not None else None
+    if repeat_index is not None and (isinstance(repeat_index, bool) or not isinstance(repeat_index, int) or repeat_index < 0):
+        raise ValueError("repeat_index phải là số nguyên không âm.")
+    if study_id is not None:
+        linked = db.connection.execute(
+            """
+            SELECT 1 FROM study_papers sp
+            JOIN studies s ON s.id=sp.study_id
+            WHERE sp.study_id=? AND sp.paper_id=? AND s.project_id=? AND s.protocol_id=?
+            """,
+            (study_id, paper_id, project_id, revision),
+        ).fetchone()
+        if not linked:
+            raise ValueError("Study không tồn tại hoặc chưa liên kết với paper này.")
+    if parent_row_id is not None:
+        parent = db.connection.execute(
+            "SELECT paper_id,protocol_id,study_id FROM evidence_values WHERE id=?",
+            (parent_row_id,),
+        ).fetchone()
+        if not parent or parent[0] != paper_id or parent[1] != revision:
+            raise ValueError("parent_row_id không thuộc cùng paper và protocol.")
+        if study_id is not None and parent[2] is not None and parent[2] != study_id:
+            raise ValueError("parent_row_id thuộc study khác.")
     config = protocol["content"].get("quality_gates") or {}
     result_field = config.get("result_field", "Kết quả")
     metric_field = config.get("metric_field", "Metric")
@@ -36,23 +125,7 @@ def save_evidence(db, project_id: str, revision: str, paper_id: str, field: str,
         raise ValueError("Chỉ xác nhận kết quả số cho trường Kết quả có dữ liệu.")
     if specific_metric_verified and (field != metric_field or value.strip().upper() == "N/A"):
         raise ValueError("Chỉ xác nhận metric cụ thể cho trường Metric có dữ liệu.")
-    custom = protocol["content"].get("evidence_fields") or []
-    if custom and protocol["content"].get("profile") != "SWT302 W7":
-        allowed = {entry["name"]: entry["type"] for entry in custom}
-        if field not in allowed:
-            raise ValueError("Trường không có trong schema protocol.")
-        if value.strip().upper() != "N/A":
-            if allowed[field] == "number":
-                try:
-                    number = float(value.strip())
-                    if not math.isfinite(number):
-                        raise ValueError
-                except ValueError as exc:
-                    raise ValueError("Trường này cần giá trị số.") from exc
-            if allowed[field] == "url":
-                parsed = urlparse(value.strip())
-                if parsed.scheme not in ("https", "http") or not parsed.netloc:
-                    raise ValueError("Trường này cần URL http hoặc https.")
+    validate_field_value(protocol["content"], field, value)
     document = latest_document(db, paper_id)
     if value.strip().upper() != "N/A":
         if not document or document["id"] != document_id or page is None or page < 1 or page > len(document["pages"]):
@@ -70,26 +143,73 @@ def save_evidence(db, project_id: str, revision: str, paper_id: str, field: str,
             """, (proposal_id, project_id, revision, paper_id)).fetchone()
             if not proposal or proposal != (field, value, page, quote, document_id, v2["id"]):
                 raise ValueError("Đề xuất đã thay đổi, đã duyệt hoặc không khớp bằng chứng.")
-            changed = db.connection.execute(
-                "UPDATE evidence_proposals SET status='approved' WHERE id=? AND status='needs_review'", (proposal_id,)
-            ).rowcount
+            if bbox_json is not None:
+                changed = db.connection.execute(
+                    "UPDATE evidence_proposals SET status='approved',bbox_json=? WHERE id=? AND status='needs_review'",
+                    (bbox_json, proposal_id),
+                ).rowcount
+            else:
+                changed = db.connection.execute(
+                    "UPDATE evidence_proposals SET status='approved' WHERE id=? AND status='needs_review'",
+                    (proposal_id,),
+                ).rowcount
             if not changed:
                 raise ValueError("Đề xuất không còn chờ duyệt.")
         db.connection.execute(
-            "INSERT INTO evidence_values (id,paper_id,protocol_id,field,value,document_id,page,quote,reviewer,created_at,numeric_result_verified,specific_metric_verified,proposal_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            """
+            INSERT INTO evidence_values (
+                id,paper_id,protocol_id,field,value,document_id,page,quote,reviewer,created_at,
+                numeric_result_verified,specific_metric_verified,proposal_id,bbox_json,
+                study_id,parent_row_id,arm_label,timepoint_label,repeat_index
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """,
             (evidence_id, paper_id, revision, field.strip(), value.strip(), document_id, page,
              quote, reviewer.strip(), datetime.now(timezone.utc).isoformat(),
-             int(numeric_result_verified), int(specific_metric_verified), proposal_id),
+             int(numeric_result_verified), int(specific_metric_verified), proposal_id, bbox_json,
+             study_id, parent_row_id, clean_arm, clean_timepoint, repeat_index),
         )
     return evidence_id
 
 
-def evidence_for(db, paper_id: str, revision: str) -> list[dict]:
+def evidence_for(db, paper_id: str | None, revision: str, *,
+                 study_id: str | None = None, parent_row_id: str | None = None,
+                 arm_label: str | None = None, timepoint_label: str | None = None,
+                 repeat_index: int | None = None) -> list[dict]:
+    if paper_id is None and study_id is None:
+        raise ValueError("Cần paper_id hoặc study_id.")
+    clauses = ["protocol_id=?"]
+    params: list[object] = [revision]
+    if paper_id is not None:
+        clauses.append("paper_id=?")
+        params.append(paper_id)
+    if study_id is not None:
+        clauses.append("study_id=?")
+        params.append(study_id)
+    if parent_row_id is not None:
+        clauses.append("parent_row_id=?")
+        params.append(parent_row_id)
+    if arm_label is not None:
+        clauses.append("arm_label=?")
+        params.append(arm_label.strip())
+    if timepoint_label is not None:
+        clauses.append("timepoint_label=?")
+        params.append(timepoint_label.strip())
+    if repeat_index is not None:
+        clauses.append("repeat_index=?")
+        params.append(repeat_index)
     rows = db.connection.execute(
-        "SELECT id,field,value,document_id,page,quote,reviewer,created_at,proposal_id FROM evidence_values WHERE paper_id=? AND protocol_id=? ORDER BY rowid",
-        (paper_id, revision),
+        f"""
+        SELECT id,paper_id,field,value,document_id,page,quote,reviewer,created_at,proposal_id,bbox_json,
+               study_id,parent_row_id,arm_label,timepoint_label,repeat_index
+        FROM evidence_values
+        WHERE {' AND '.join(clauses)}
+        ORDER BY rowid
+        """,
+        tuple(params),
     ).fetchall()
-    return [dict(zip(("id", "field", "value", "document_id", "page", "quote", "reviewer", "created_at", "proposal_id"), row)) for row in rows]
+    keys = ("id", "paper_id", "field", "value", "document_id", "page", "quote", "reviewer", "created_at",
+            "proposal_id", "bbox_json", "study_id", "parent_row_id", "arm_label", "timepoint_label", "repeat_index")
+    return [dict(zip(keys, row)) for row in rows]
 
 
 def latest_evidence_candidates(db, project_id: str, revision: str) -> list[dict]:

@@ -8,9 +8,9 @@ from uuid import uuid4
 import httpx
 
 from slr_engine.core.endpoints import ollama_base
-from slr_engine.core.ollama import model_identity, ollama_version
+from slr_engine.core.ollama import model_identity, ollama_version, parse_json_response
 from slr_engine.ai.evidence_graph import _eligible, graph_expansion
-from slr_engine.ai.reranking import rerank
+from slr_engine.ai.reranking import distill_passages, rerank
 from slr_engine.ai.retrieval import hybrid_search_details, read_passage
 from slr_engine.workflows.reporting.snapshot import get_snapshot
 from slr_engine.core.jobs import enqueue
@@ -23,7 +23,8 @@ PROMPT = ("Answer the research question using only the supplied excerpts. "
 PROMPT_HASH = hashlib.sha256((PROMPT + "\nthink=false").encode()).hexdigest()
 
 
-def draft_answer(db, snapshot_id: str, rq: str, model: str, k: int, *, trace_id: str | None = None) -> dict:
+def draft_answer(db, snapshot_id: str, rq: str, model: str, k: int, *, trace_id: str | None = None,
+                 distill: bool | None = None, distill_threshold_chars: int = 3000) -> dict:
     snapshot = get_snapshot(db, snapshot_id)
     if trace_id:
         previous = db.connection.execute(
@@ -46,15 +47,52 @@ def draft_answer(db, snapshot_id: str, rq: str, model: str, k: int, *, trace_id:
     expanded, edge_ids = graph_expansion(db, snapshot_id, candidates)
     reranking = rerank(db, project, rq, list(dict.fromkeys(candidates + expanded)), model, include_details=True)
     ranked = reranking["passage_ids"][:k]
-    max_chars = int((snapshot["content"]["protocol"]["content"].get("rag") or {}).get("max_context_chars", 12000))
+    protocol_content = snapshot["content"]["protocol"]["content"]
+    rag_cfg = protocol_content.get("rag") or {}
+    max_chars = int(rag_cfg.get("max_context_chars", 12000))
+    raw_passages = [read_passage(db, project, passage_id) for passage_id in ranked]
+    total_raw_chars = sum(len(passage["text"]) for passage in raw_passages)
+    if distill is None:
+        threshold = int(rag_cfg.get("distill_threshold_chars", distill_threshold_chars))
+        should_distill = bool(protocol_content.get("rag_distill") or rag_cfg.get("distill")) or total_raw_chars > threshold
+    else:
+        should_distill = bool(distill)
+    distillations: dict[str, dict] | None = None
+    warnings: list[str] = []
+    if should_distill and ranked:
+        if distill is None:
+            try:
+                distillations = distill_passages(db, project, rq, ranked, model)
+            except RuntimeError as exc:
+                warnings.append(f"Chưng cất đoạn bị bỏ qua: {exc}")
+                distillations = None
+        else:
+            distillations = distill_passages(db, project, rq, ranked, model)
+    if distillations is not None:
+        candidate_passages = [
+            passage for passage in raw_passages
+            if passage["id"] in distillations and distillations[passage["id"]]["score"] > 0
+        ]
+        if not candidate_passages and raw_passages:
+            warnings.append("Không có đoạn nào đạt điểm chưng cất lớn hơn 0.")
+    else:
+        candidate_passages = raw_passages
     kept = []
     size = len(rq)
-    for passage_id in ranked:
-        passage = read_passage(db, project, passage_id)
+    for passage in candidate_passages:
+        passage_id = passage["id"]
         passage["approved_evidence"] = [
             {"evidence_id": evidence_id, "quote": quote}
-            for evidence_id, quote in evidence_by_passage[passage_id].items()
+            for evidence_id, quote in evidence_by_passage.get(passage_id, {}).items()
         ]
+        if distillations is not None and passage_id in distillations:
+            distilled = distillations[passage_id]
+            passage["distilled_evidence"] = {
+                "score": distilled["score"],
+                "fact": distilled["fact"],
+                "quote": distilled["quote"],
+                "approved_evidence": passage["approved_evidence"],
+            }
         cost = len(json.dumps(passage, ensure_ascii=False))
         if size + cost > max_chars:
             continue
@@ -102,7 +140,7 @@ def draft_answer(db, snapshot_id: str, rq: str, model: str, k: int, *, trace_id:
         response_payload = response.json()
         raw_output = response_payload.get("response") if isinstance(response_payload, dict) else None
         try:
-            result = json.loads(raw_output)
+            result = parse_json_response(raw_output)
             if not isinstance(result, dict) or not isinstance(result.get("claims"), list):
                 raise ValueError("Mô hình trả cấu trúc nhận định không hợp lệ.")
         except (TypeError, ValueError) as exc:
@@ -153,6 +191,18 @@ def draft_answer(db, snapshot_id: str, rq: str, model: str, k: int, *, trace_id:
               "retrieval_order": candidates, "reranked_order": ranked,
               "invalid_claims": invalid_claims, "invalid_items": invalid_items, "retrieval": retrieval,
               "reranking": reranking, "context_limit_chars": max_chars}
+    if distillations is not None:
+        result["distillations"] = {
+            pid: {
+                "score": data["score"],
+                "fact": data["fact"],
+                "quote": data["quote"],
+                "cached": bool(data.get("cached", False)),
+            }
+            for pid, data in distillations.items()
+        }
+    if warnings:
+        result["warnings"] = warnings
     runtime = ollama_version()
     with db.connection:
         db.connection.execute(

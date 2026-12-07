@@ -373,3 +373,11 @@ def test_w7_p2_p5_thresholds_and_verification_flags():
             row["specific_metric_verified"] = False
     gates = quality_gates(content)
     assert all(not gates[key]["pass"] for key in ("P2", "P3", "P4", "P5"))
+
+
+def test_propose_v1_rejects_credential_host_confusion(monkeypatch):
+    monkeypatch.setattr("slr_engine.workflows.screening.screening.httpx.post",
+                        lambda *a, **kw: (_ for _ in ()).throw(AssertionError("Network must not be called")))
+    with pytest.raises(ValueError):
+        propose_v1("Title", "Abstract text", {}, "model", base_url="http://127.0.0.1:11434@evil.example")
+

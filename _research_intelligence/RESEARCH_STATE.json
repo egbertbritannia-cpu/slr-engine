@@ -1,0 +1,148 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-06T11:44:54Z",
+  "overall_stage": "Functional MVP & Guardrailed Workbench COMPLETED; Real-Corpus Empirical AI Evaluation PARTIALLY_COMPLETED / PENDING_HUMAN_APPROVAL",
+  "tasks": [
+    {
+      "task_id": "TASK-01",
+      "name": "Core SQLite WAL Engine, Crash-Safe Worker & Deterministic SLR Guardrails",
+      "status": "COMPLETED",
+      "supporting_evidence": [
+        "src/slr_engine/core/schema.py",
+        "artifacts/test-runs/20261206/main-merge-tests.log"
+      ],
+      "input_artifacts": [
+        "docs/superpowers/specs/2026-12-04-slr-engine-mvp-design.md",
+        "references/coursework/week7_full_content.md"
+      ],
+      "output_artifacts": [
+        "79-table SQLite schema v19",
+        "dist/slr-engine-0.1.0-prototype.2.zip"
+      ],
+      "dependencies": [],
+      "last_verified_checkpoint": "d059531662c7e4ac0d782ba038185417c16a2ac4",
+      "remaining_work": "Fix stages.py vs quality.py timestamp boundary (>= vs >) and boolean_ast.py empty-paren token pos check.",
+      "current_blockers": [],
+      "next_action": "Apply 1-line timestamp boundary fix in stages.py or quality.py with regression test."
+    },
+    {
+      "task_id": "TASK-02",
+      "name": "Classic Macintosh System 7 Offline UI Shell (SCR-00..SCR-13)",
+      "status": "COMPLETED",
+      "supporting_evidence": [
+        "src/slr_engine/ui/mac/screens.py",
+        "tests/e2e/test_mac_shell.py",
+        "artifacts/prototypes/slr-engine-official-2026-12-05/verification.json"
+      ],
+      "input_artifacts": [
+        "docs/screen-spec.md"
+      ],
+      "output_artifacts": [
+        "src/slr_engine/ui/app.py",
+        "src/slr_engine/ui/panels.py",
+        "src/slr_engine/ui/mac/"
+      ],
+      "dependencies": [
+        "TASK-01"
+      ],
+      "last_verified_checkpoint": "d059531662c7e4ac0d782ba038185417c16a2ac4",
+      "remaining_work": "Track untracked docs/screen-spec.md in Git.",
+      "current_blockers": [],
+      "next_action": "git add docs/screen-spec.md when authorized."
+    },
+    {
+      "task_id": "TASK-03",
+      "name": "Local Ollama Multi-Agent Assistance & Pre-Locked Evaluation Harness",
+      "status": "PARTIALLY_COMPLETED",
+      "supporting_evidence": [
+        "src/slr_engine/ai/",
+        "artifacts/test-runs/20261205/measured-workflow-report.json"
+      ],
+      "input_artifacts": [
+        "docs/superpowers/specs/2026-12-04-slr-ai-upgrade-design.md"
+      ],
+      "output_artifacts": [
+        "src/slr_engine/ai/*",
+        "src/slr_engine/workflows/screening/v2.py"
+      ],
+      "dependencies": [
+        "TASK-01"
+      ],
+      "last_verified_checkpoint": "d059531662c7e4ac0d782ba038185417c16a2ac4",
+      "remaining_work": "Fix v2_summary UNKNOWN exclusion bug, query or remove write-only ai_passage_fts, pre-filter O(N^2) evidence_graph pairs, add class_weight='balanced' in active_learning.py, and pass think=False consistently.",
+      "current_blockers": [
+        "Small model (qwen3.5:4b) semantic misattribution rate (4/5 claims failed entailment in EXP-06)"
+      ],
+      "next_action": "Patch v2_summary in src/slr_engine/workflows/screening/v2.py#L141-L156."
+    },
+    {
+      "task_id": "TASK-04",
+      "name": "Real-RQ Cultural Heritage VQA Pilot SLR (2020-2023)",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "supporting_evidence": [
+        "artifacts/test-runs/20261205/real-rq-validation.json",
+        "artifacts/test-runs/20261205/real-rq-final-slr.zip"
+      ],
+      "input_artifacts": [
+        "artifacts/test-runs/20261205/semantic-live-retry.json",
+        "artifacts/test-runs/20261205/openalex-counter.json"
+      ],
+      "output_artifacts": [
+        "artifacts/test-runs/20261205/real-rq-data/slr.sqlite3",
+        "docs/acceptance/2026-12-05-real-rq-pilot.md"
+      ],
+      "dependencies": [
+        "TASK-01",
+        "TASK-03"
+      ],
+      "last_verified_checkpoint": "Snapshot bbe8611d-ac1c-4509-981c-c52b423e7e14",
+      "remaining_work": "Obtain institutional PDFs for 4 paywalled candidates; replace year-only script screening with human V1/V2 review and independent second-human cross-check.",
+      "current_blockers": [
+        "B1: No human domain reviewer signoff",
+        "B2: 4/7 V1-retained papers behind Springer/IEEE/ACM/CVF paywalls"
+      ],
+      "next_action": "Import institutional PDFs for the 4 UNAVAILABLE records and perform human blind cross-check."
+    },
+    {
+      "task_id": "TASK-05",
+      "name": "Real-Corpus Pre-Locked Holdout AI Benchmark & >=25% Time-Savings Study (EXP-07)",
+      "status": "NOT_STARTED",
+      "supporting_evidence": [
+        "artifacts/test-runs/20261205/completion-audit.json",
+        "docs/acceptance/2026-12-05-ai11-acceptance.md"
+      ],
+      "input_artifacts": [],
+      "output_artifacts": [],
+      "dependencies": [
+        "TASK-03",
+        "TASK-04"
+      ],
+      "last_verified_checkpoint": null,
+      "remaining_work": "Curate 50-100 human-labeled papers + >=12 OA PDFs, freeze ai_evaluation_sets, run live Ollama models (4B vs 8B/14B), and compute bootstrap 95% CIs.",
+      "current_blockers": [
+        "B1: Missing human-annotated gold dataset",
+        "B5: Archived acceptance scripts import removed slr_engine.workflow.* paths"
+      ],
+      "next_action": "Build and lock real-corpus ai_evaluation_sets via slr_engine.ai.evaluation.evaluation_sets."
+    },
+    {
+      "task_id": "TASK-06",
+      "name": "SWT302 RBL-3 Research Proposal Authoring & Statistical Power/Test Runner",
+      "status": "NOT_STARTED",
+      "supporting_evidence": [
+        "references/coursework/week7_full_content.md"
+      ],
+      "input_artifacts": [
+        "references/coursework/week7_full_content.md"
+      ],
+      "output_artifacts": [],
+      "dependencies": [
+        "TASK-01"
+      ],
+      "last_verified_checkpoint": null,
+      "remaining_work": "Out of MVP scope (engine ends at RBL-2 rq-validation.md export).",
+      "current_blockers": [],
+      "next_action": "Only implement if project scope expands from Weeks 6-7 SLR/Gap validation to Weeks 8-9 RBL-3 proposal authoring."
+    }
+  ]
+}

@@ -15,6 +15,19 @@ def _rows(db, sql: str, params: tuple) -> list[dict]:
     return [dict(zip(columns, row)) for row in cursor.fetchall()]
 
 
+def _strip_defaults(rows: list[dict], defaults: dict[str, object]) -> list[dict]:
+    if not rows:
+        return rows
+    cleaned = []
+    for row in rows:
+        item = dict(row)
+        for key, default_val in defaults.items():
+            if key in item and item[key] == default_val:
+                del item[key]
+        cleaned.append(item)
+    return cleaned
+
+
 def create_snapshot(db, revision: str) -> str:
     protocol = require_frozen(db, revision)
     project_id = protocol["project_id"]
@@ -127,6 +140,57 @@ def create_snapshot(db, revision: str) -> str:
         content["critic_findings"] = [row for row in content["critic_findings"] if row["evidence_id"] in evidence_ids]
         content["dedup_candidates"] = [row for row in content["dedup_candidates"]
                                        if row["paper_a"] in official_ids or row["paper_b"] in official_ids]
+        content["papers"] = _strip_defaults(
+            content["papers"],
+            {"retraction_status": "unknown", "retraction_source": None},
+        )
+        content["dedup_candidates"] = _strip_defaults(
+            content["dedup_candidates"],
+            {"confidence_score": None, "confidence_tier": None},
+        )
+        content["extraction_proposals"] = _strip_defaults(
+            content["extraction_proposals"],
+            {"bbox_json": None},
+        )
+        content["evidence"] = _strip_defaults(
+            content["evidence"],
+            {
+                "bbox_json": None,
+                "study_id": None,
+                "parent_row_id": None,
+                "arm_label": None,
+                "timepoint_label": None,
+                "repeat_index": None,
+            },
+        )
+        content["rubrics"] = _strip_defaults(
+            content["rubrics"],
+            {"framework": "SWT302_4ITEM", "domain_judgments": None},
+        )
+        studies = _rows(
+            db,
+            "SELECT * FROM studies WHERE project_id=? AND protocol_id=? ORDER BY id",
+            (project_id, revision),
+        )
+        study_papers = [
+            row for row in _rows(
+                db,
+                "SELECT sp.* FROM study_papers sp JOIN studies s ON s.id=sp.study_id WHERE s.project_id=? AND s.protocol_id=? ORDER BY sp.study_id, sp.paper_id",
+                (project_id, revision),
+            )
+            if row["paper_id"] in official_ids
+        ]
+        source_usage_policies = _rows(
+            db,
+            "SELECT * FROM source_usage_policies WHERE project_id=? ORDER BY issn, id",
+            (project_id,),
+        )
+        if studies:
+            content["studies"] = studies
+        if study_papers:
+            content["study_papers"] = study_papers
+        if source_usage_policies:
+            content["source_usage_policies"] = source_usage_policies
         for source in content["source_runs"]:
             source["integrity"] = (document_integrity(source["raw_path"], source["raw_sha256"])
                                    if source.get("raw_path") and source.get("raw_sha256") else "unverified")

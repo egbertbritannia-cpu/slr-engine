@@ -1,0 +1,24 @@
+feature,area,priority,original,clone,notes
+RIS CSV PubMedXML EndNoteZotero import,Import,must,yes,partial,slr-engine discovery.py supports RIS/BibTeX/CSV and OpenAlex/S2; lacks EndNote/PubMed XML
+Undo import batch,Import,should,yes,no,slr-engine source_runs are immutable once imported; no batch rollback UI
+Automated duplicate detection & quarantine,Dedup,must,yes,partial,slr-engine discovery.py + dedup.py provide DOI/fuzzy>=94 candidates; no auto-merge UI
+Blinded dual Title/Abstract screening,Screening,must,yes,partial,slr-engine SCR-04 + crosscheck.py blind 20% CSV packet + team_import.py; no live multi-user web socket voting
+Keyboard shortcuts for rapid screening,Screening,should,no,no,Covidence lacks native hotkeys (Tampermonkey workaround); slr-engine SCR-04 also lacks hotkeys
+Active learning relevance sorting,AI Screening,should,yes,yes,slr-engine ai/active_learning.py TF-IDF + LogisticRegression prioritize_v1
+Cochrane RCT pre-screening classifier,AI Screening,could,yes,no,Covidence uses EPPI-Centre >99.5% recall RCT classifier; not in slr-engine
+LLM inclusion/exclusion keyword highlights,AI Screening,should,yes,no,Covidence suggests green/red PICOS terms; slr-engine SCR-04 lacks keyword highlighting
+Full-text PDF OA fetch & bulk upload,Full Text,must,yes,partial,slr-engine documents.py fetches single OA URLs + manual PDF upload; lacks Zotero/EndNote bulk PDF match
+Inline PDF viewer & annotation,Full Text,must,yes,no,Covidence has split-pane PDF viewer; slr-engine SCR-05 shows extracted text only
+Mandatory structured exclusion reasons in Full Text,Full Text,must,yes,yes,slr-engine SCR-05 requires reason and page+quote for EXCLUDE
+Conflict detection & resolution queue,Conflicts,must,yes,yes,slr-engine SCR-08 crosscheck + conflict_resolutions
+Exportable voting & pre-resolution conflict history,Export,should,no,yes,Covidence cannot export voting/conflict history; slr-engine exports audit/screening-decisions.json and crosscheck.json
+Studification (merge/unmerge references into Study),Extraction,should,yes,no,Covidence merges multiple papers of same trial into 1 Study; slr-engine merges duplicates only via paper_aliases
+Customizable data extraction schema & consensus,Extraction,must,yes,partial,slr-engine SCR-07 supports 10-col SWT302 or custom text/number/url + crosscheck; lacks live template propagation and 2-col side-by-side consensus UI
+LLM extraction suggestions with verbatim PDF quote,AI Extraction,should,yes,yes,slr-engine extraction.py process_evidence_page verifies verbatim quote substring
+Risk of Bias templates (RoB 1/2 NOS CASP MMAT),Quality,must,yes,partial,slr-engine rubric.py has 4-item SWT302 Tin cay rubric; lacks RoB 1/2 and NOS/MMAT templates
+Real-time graphical PRISMA 2020 flow diagram,Export,must,yes,partial,slr-engine quality.py computes exact PRISMA counts to JSON/MD; SCR-13 lacks graphical SVG/PNG diagram
+RevMan Web 4-CSV export,Export,could,yes,no,Covidence Extraction 1 exports RevMan bundle; not in slr-engine
+Snowballing provenance tracking,Snowballing,should,yes,yes,slr-engine SCR-06 + snowball.py backward/forward OpenAlex and manual import
+Local-first offline execution & local LLM,Platform,must,no,yes,slr-engine runs offline on SQLite + Ollama; Covidence is cloud-only
+Cryptographic SHA-256 protocol & snapshot locks,Governance,must,no,yes,slr-engine protocol.py & snapshot.py prevent silent mid-review resets
+Cloud institutional SSO & multi-tenant billing,Admin,could,yes,skip,Out of scope for local-first single-operator Windows workbench

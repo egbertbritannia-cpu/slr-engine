@@ -1,0 +1,17 @@
+erDiagram
+  %% Elicit OpenAPI v2.0.0 Domain Model [doc SRC-003]
+  Project ||--o{ SystematicReviewSession : "attaches"
+  Project ||--o{ ReportSession : "attaches"
+  Project ||--o{ AgentSession : "attaches"
+  Project ||--o{ Share : "grants_acl"
+
+  LibraryCollection }o--o{ LibrarySource : "groups"
+  Paper ||--o{ LibrarySource : "saved_as"
+  Trial ||--o{ SystematicReviewSession : "gathered_into"
+  Paper ||--o{ SystematicReviewSession : "gathered_into"
+
+  AgentSession ||--o{ AgentArtifact : "produces"
+  AgentSession }o--o{ AgentSkill : "loads"
+  AgentSession ||--o{ LibrarySource : "reads_first"
+  Routine ||--o{ AgentSession : "schedules"
+  Share ||--o{ UsageQuota : "org_spend_cap"

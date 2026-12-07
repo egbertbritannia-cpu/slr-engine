@@ -1,0 +1,14 @@
+# Sources
+
+| ID | Title | URL | Type | Read on | Gives |
+|---|---|---|---|---|---|
+| SRC-001 | CADIMA Homepage (v3.0 - Oct 2026) | https://www.cadima.info/ | docs | 2026-12-06 | Core value proposition, public modals (login, register, terms, support), Yii Framework footer, YouTube tutorial link |
+| SRC-002 | CADIMA Official FAQ | https://www.cadima.info/index.php/service/faq | docs | 2026-12-06 | Daily 18:00 CET/CEST backup (~15 min), RIS `.txt` requirement, search update rule, merged reference list & study selection gating |
+| SRC-003 | CADIMA About, Imprint & Privacy Policy | https://www.cadima.info/index.php/site/about | terms | 2026-12-06 | JKI publisher legal details, copyright/non-commercial clause, server access log privacy policy, developer credits |
+| SRC-004 | CADIMA Evidence Synthesis Database | https://www.cadima.info/index.php/area/evidenceSynthesisDatabase | docs | 2026-12-06 | Live public registry (`1,768` entries), pagination/sort URL patterns, status lifecycle (`Protocol`, `in progress`, `completed`, `published`), `test.cadima.info` link |
+| SRC-005 | CADIMA Terms and Conditions PDF | https://www.cadima.info/index.php/area/downloadFile?filename=CADIMA_terms_and_conditions.pdf | terms | 2026-12-06 | Official Terms PDF download endpoint referenced by login/registration gate and About page |
+| SRC-006 | Kohl et al. (2018) - Online tools supporting conduct & reporting of SRs (Environmental Evidence 7:8) | https://link.springer.com/article/10.1186/s13750-018-0115-5 | paper | 2026-12-06 | Tech stack (PHP 5.5 / Yii 1.1 / Bootstrap / Apache 2.4 / Ubuntu / MySQL 5.5), 6-month daily backups, detailed workflow rules, independent EJM usability evaluation & limitations |
+| SRC-007 | Kohl et al. (2018) Table 2 - CADIMA Features, Roles & Formats | https://link.springer.com/article/10.1186/s13750-018-0115-5/tables/2 | paper | 2026-12-06 | Exact role matrix (`RC` vs `All`), per-stage features, and supported upload/download formats (`DOCX`, `XLSX`, `PDF`, `RIS`) |
+| SRC-008 | Harrison et al. (2020) - Software tools to support title and abstract screening (BMC Med Res Methodol) | https://link.springer.com/article/10.1186/s12874-020-0897-3 | paper | 2026-12-06 | Independent feature analysis (<75% score, lacking custom screening labels beyond include/exclude, praised full-text PDF screening) |
+| SRC-009 | Cowie et al. (2022) Correction - Web-Based Software Tools for SLR in Medicine (JMIR Med Inform) | https://pmc.ncbi.nlm.nih.gov/articles/PMC9746781/ | paper | 2026-12-06 | 30-feature benchmark score: CADIMA `19/30 (63%)` across Retrieval, Appraisal, Extraction, Output, Admin, Access |
+| SRC-010 | Systematic Reviews (2026) - Comparative study of freely available AI-aided abstract screening tools | https://pmc.ncbi.nlm.nih.gov/articles/PMC13821834/ | paper | 2026-12-06 | Confirms CADIMA lacked AI-aided title/abstract screening and notes 3-month training account expiry on `test.cadima.info` |

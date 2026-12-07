@@ -117,7 +117,11 @@ def test_classic_graph_propose_approve_revoke(page, study, fake_services, monkey
     app = start_test_app(isolated_data_dir, available_port(), {
         "SLR_OLLAMA_BASE_URL": fake_services.url, "SLR_OPENALEX_BASE_URL": fake_services.url})
     def open_graph():
-        page.get_by_role("navigation", name="Giai đoạn nghiên cứu").get_by_role("button", name="Tổng hợp", exact=True).click()
+        nav_btn = page.get_by_role("navigation", name="Giai đoạn nghiên cứu").get_by_role("button", name="Tổng hợp", exact=True)
+        expect(nav_btn).to_be_visible(timeout=45000)
+        expect(page.get_by_role("button", name="Stop", exact=True)).to_be_hidden(timeout=30000)
+        nav_btn.click()
+        expect(page.get_by_role("heading", name="Nhận định theo câu hỏi nghiên cứu", exact=True)).to_be_visible(timeout=30000)
         page.get_by_text("Gợi ý tổng hợp và truy vấn phản chứng", exact=True).click()
         page.get_by_text("Quan hệ bằng chứng và câu trả lời AI", exact=True).click()
     try:

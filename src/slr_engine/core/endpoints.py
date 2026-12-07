@@ -59,3 +59,30 @@ def unpaywall_base() -> str:
     if configured and configured != "https://api.unpaywall.org":
         raise ValueError("Ngoài chế độ offline, Unpaywall phải dùng endpoint chính thức HTTPS.")
     return "https://api.unpaywall.org"
+
+
+def pubmed_base() -> str:
+    if offline_testing():
+        return _base("SLR_PUBMED_BASE_URL", "https://eutils.ncbi.nlm.nih.gov", local_only=True)
+    configured = os.environ.get("SLR_PUBMED_BASE_URL", "").strip().rstrip("/")
+    if configured and configured != "https://eutils.ncbi.nlm.nih.gov":
+        raise ValueError("Ngoài chế độ offline, PubMed phải dùng endpoint chính thức HTTPS.")
+    return "https://eutils.ncbi.nlm.nih.gov"
+
+
+def europepmc_base() -> str:
+    if offline_testing():
+        return _base("SLR_EUROPEPMC_BASE_URL", "https://www.ebi.ac.uk", local_only=True)
+    configured = os.environ.get("SLR_EUROPEPMC_BASE_URL", "").strip().rstrip("/")
+    if configured and configured != "https://www.ebi.ac.uk":
+        raise ValueError("Ngoài chế độ offline, EuropePMC phải dùng endpoint chính thức HTTPS.")
+    return "https://www.ebi.ac.uk"
+
+
+def clinicaltrials_base() -> str:
+    if offline_testing():
+        return _base("SLR_CLINICALTRIALS_BASE_URL", "https://clinicaltrials.gov", local_only=True)
+    configured = os.environ.get("SLR_CLINICALTRIALS_BASE_URL", "").strip().rstrip("/")
+    if configured and configured != "https://clinicaltrials.gov":
+        raise ValueError("Ngoài chế độ offline, ClinicalTrials.gov phải dùng endpoint chính thức HTTPS.")
+    return "https://clinicaltrials.gov"

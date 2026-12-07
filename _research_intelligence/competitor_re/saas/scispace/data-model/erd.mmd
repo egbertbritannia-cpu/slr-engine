@@ -1,0 +1,12 @@
+erDiagram
+  %% SciSpace Logical Domain Model [doc SRC-002] [doc SRC-008]
+  SubscriptionCreditLedger ||--o{ AgentTaskRun : "meters"
+  SubscriptionCreditLedger ||--o{ ExportJob : "charges_tokens"
+  IndexedPaper ||--o{ LiteratureMatrixRow : "extracts_into"
+  IndexedPaper ||--o{ CitationLink : "cites"
+  SystematicReviewProject ||--o{ IndexedPaper : "screens"
+  SystematicReviewProject ||--o{ ExportJob : "exports"
+  KnowledgeFolder ||--o{ CopilotDocument : "stores"
+  CopilotDocument ||--o{ CopilotSnip : "captures_bbox"
+  AgentTaskRun ||--o{ CitationLink : "emits"
+  AgentTaskRun ||--o{ VisualArtifact : "generates"

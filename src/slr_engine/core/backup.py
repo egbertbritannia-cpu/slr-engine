@@ -53,43 +53,55 @@ def restore(archive_path: Path, destination: Path) -> None:
     if destination.exists() and any(destination.iterdir()):
         raise ValueError("Thư mục khôi phục phải trống.")
     destination.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(archive_path, "r") as archive:
-        names = [item.filename for item in archive.infolist()]
-        if len(names) != len(set(names)) or "slr.sqlite3" not in names:
-            raise ValueError("Gói sao lưu thiếu cơ sở dữ liệu hoặc có đường dẫn trùng.")
-        for item in archive.infolist():
-            path = PurePosixPath(item.filename)
-            if path.is_absolute() or ".." in path.parts or "\\" in item.filename or ":" in item.filename:
-                raise ValueError("Đường dẫn trong gói sao lưu không hợp lệ.")
-            target = (destination / Path(*path.parts)).resolve()
-            if not target.is_relative_to(destination):
-                raise ValueError("Đường dẫn vượt khỏi thư mục khôi phục.")
-            if item.is_dir():
-                target.mkdir(parents=True, exist_ok=True)
-            else:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with archive.open(item) as src, target.open("xb") as dest:
-                    shutil.copyfileobj(src, dest)
-    # Artifact paths are absolute in the live store; remap them when restoring elsewhere.
-    with sqlite3.connect(destination / "slr.sqlite3") as connection:
-        documents = connection.execute("""
-            SELECT d.id,p.project_id FROM documents d JOIN papers p ON p.id=d.paper_id
-        """).fetchall()
-        for document_id, project_id in documents:
-            document_id, project_id = str(UUID(document_id)), str(UUID(project_id))
-            path = destination / "projects" / project_id / "documents" / f"{document_id}.pdf"
-            if not path.is_file():
-                raise ValueError(f"Gói thiếu PDF {document_id}.")
-            connection.execute("UPDATE documents SET path=? WHERE id=?", (str(path), document_id))
-        runs = connection.execute("SELECT id,project_id,raw_path FROM source_runs").fetchall()
-        for run_id, project_id, raw_path in runs:
-            if not raw_path:
-                continue
-            run_id, project_id = str(UUID(run_id)), str(UUID(project_id))
-            path = destination / "projects" / project_id / "sources" / f"{run_id}.raw"
-            if not path.is_file():
-                raise ValueError(f"Gói thiếu dữ liệu nguồn {run_id}.")
-            connection.execute("UPDATE source_runs SET raw_path=? WHERE id=?", (str(path), run_id))
+    try:
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            names = [item.filename for item in archive.infolist()]
+            if len(names) != len(set(names)) or "slr.sqlite3" not in names:
+                raise ValueError("Gói sao lưu thiếu cơ sở dữ liệu hoặc có đường dẫn trùng.")
+            for item in archive.infolist():
+                path = PurePosixPath(item.filename)
+                if path.is_absolute() or ".." in path.parts or "\\" in item.filename or ":" in item.filename:
+                    raise ValueError("Đường dẫn trong gói sao lưu không hợp lệ.")
+                target = (destination / Path(*path.parts)).resolve()
+                if not target.is_relative_to(destination):
+                    raise ValueError("Đường dẫn vượt khỏi thư mục khôi phục.")
+                if item.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.open(item) as src, target.open("xb") as dest:
+                        shutil.copyfileobj(src, dest)
+        # Artifact paths are absolute in the live store; remap them when restoring elsewhere.
+        with closing(sqlite3.connect(destination / "slr.sqlite3")) as connection, connection:
+            trans_map = dict(connection.execute(
+                "SELECT document_id, source_document_id FROM document_transcriptions"
+            ).fetchall())
+            documents = connection.execute("""
+                SELECT d.id,p.project_id FROM documents d JOIN papers p ON p.id=d.paper_id
+            """).fetchall()
+            for document_id, project_id in documents:
+                document_id, project_id = str(UUID(document_id)), str(UUID(project_id))
+                path = destination / "projects" / project_id / "documents" / f"{document_id}.pdf"
+                root_id, seen = document_id, set()
+                while not path.is_file() and root_id in trans_map and root_id not in seen:
+                    seen.add(root_id)
+                    root_id = str(UUID(trans_map[root_id]))
+                    path = destination / "projects" / project_id / "documents" / f"{root_id}.pdf"
+                if not path.is_file():
+                    raise ValueError(f"Gói thiếu PDF {document_id}.")
+                connection.execute("UPDATE documents SET path=? WHERE id=?", (str(path), document_id))
+            runs = connection.execute("SELECT id,project_id,raw_path FROM source_runs").fetchall()
+            for run_id, project_id, raw_path in runs:
+                if not raw_path:
+                    continue
+                run_id, project_id = str(UUID(run_id)), str(UUID(project_id))
+                path = destination / "projects" / project_id / "sources" / f"{run_id}.raw"
+                if not path.is_file():
+                    raise ValueError(f"Gói thiếu dữ liệu nguồn {run_id}.")
+                connection.execute("UPDATE source_runs SET raw_path=? WHERE id=?", (str(path), run_id))
+    except Exception:
+        shutil.rmtree(destination, ignore_errors=True)
+        raise
 
 
 def main() -> None:

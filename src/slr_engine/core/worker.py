@@ -68,12 +68,14 @@ def run_next(db, handlers: dict) -> bool:
             if needs_model:
                 db.connection.execute("DELETE FROM resource_leases WHERE name='ollama' AND owner=?", (job_id,))
     except Exception as exc:
-        delay = exc.delay_seconds if isinstance(exc, RetryLater) else min(60, 2 ** (attempts + 1))
+        is_rate_limit = isinstance(exc, RetryLater)
+        delay = exc.delay_seconds if is_rate_limit else min(60, 2 ** (attempts + 1))
+        max_retries = 8 if is_rate_limit else 2
         next_attempt = (datetime.now(timezone.utc) + timedelta(seconds=delay)).isoformat()
         with db.connection:
             db.connection.execute("UPDATE jobs SET status=?,error=?,updated_at=?,lease_until=NULL,available_at=?,worker_pid=NULL WHERE id=?",
-                                  ("pending" if attempts < 2 else "failed", str(exc), _now(), next_attempt, job_id))
-            if kind == "semantic_scholar_page" and attempts >= 2:
+                                  ("pending" if attempts < max_retries else "failed", str(exc), _now(), next_attempt, job_id))
+            if kind in ("semantic_scholar_page", "pubmed_page", "europepmc_page", "clinicaltrials_page") and attempts >= max_retries:
                 batch_id = json.loads(payload).get("batch_id")
                 db.connection.execute(
                     """UPDATE search_batches SET status=CASE WHEN status='paused' THEN 'paused' ELSE 'incomplete' END,
@@ -127,8 +129,13 @@ def reclaim_dead_workers(db) -> None:
 
 
 def main():
-    from slr_engine.workflows.search.discovery import process_openalex_page
-    from slr_engine.workflows.search.source_adapters import process_semantic_scholar_page
+    from slr_engine.workflows.search.discovery import SOURCE_JOB_KINDS, process_openalex_page
+    from slr_engine.workflows.search.source_adapters import (
+        process_clinicaltrials_page,
+        process_europepmc_page,
+        process_pubmed_page,
+        process_semantic_scholar_page,
+    )
     from slr_engine.ai.rag import process_rag
     from slr_engine.ai.evidence_graph import process_graph_pair
     from slr_engine.ai.retrieval import process_document_index
@@ -142,10 +149,24 @@ def main():
     from slr_engine.core.jobs import enqueue
 
     root = Path(os.environ.get("SLR_ENGINE_DATA", Path.home() / "SLR-Engine"))
-    handlers = {"openalex_page": process_openalex_page, "semantic_scholar_page": process_semantic_scholar_page, "rag_answer": process_rag, "graph_pair": process_graph_pair, "index_document": process_document_index, "retrieval_benchmark": process_retrieval_evaluation, "v1_paper": process_v1_paper,
-                "evidence_page": process_evidence_page, "critic_evidence": process_critique,
-                "snowball_page": process_snowball_page, "v2_page": process_v2_page,
-                "synthesis_batch": process_synthesis_batch, "synthesis_merge": process_synthesis_merge}
+    handlers = {
+        "openalex_page": process_openalex_page,
+        "semantic_scholar_page": process_semantic_scholar_page,
+        "pubmed_page": process_pubmed_page,
+        "europepmc_page": process_europepmc_page,
+        "clinicaltrials_page": process_clinicaltrials_page,
+        "rag_answer": process_rag,
+        "graph_pair": process_graph_pair,
+        "index_document": process_document_index,
+        "retrieval_benchmark": process_retrieval_evaluation,
+        "v1_paper": process_v1_paper,
+        "evidence_page": process_evidence_page,
+        "critic_evidence": process_critique,
+        "snowball_page": process_snowball_page,
+        "v2_page": process_v2_page,
+        "synthesis_batch": process_synthesis_batch,
+        "synthesis_merge": process_synthesis_merge,
+    }
     with open_store(root) as db:
         reclaim_dead_workers(db)
         # Repair unfinished scheduling from versions that queued work incrementally.
@@ -172,7 +193,7 @@ def main():
             for batch_id, cursor, source in db.connection.execute(
                 "SELECT id,cursor,source FROM search_batches WHERE status='pending' AND cursor IS NOT NULL"
             ).fetchall():
-                kind = "semantic_scholar_page" if source == "Semantic Scholar" else "openalex_page"
+                kind = SOURCE_JOB_KINDS.get(source, "openalex_page")
                 enqueue(db, kind, {"batch_id": batch_id, "cursor": cursor})
             for batch_id, cursor in db.connection.execute(
                 "SELECT id,cursor FROM citation_batches WHERE status='pending' AND cursor<>''"

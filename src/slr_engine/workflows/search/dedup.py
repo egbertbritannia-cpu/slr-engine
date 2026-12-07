@@ -1,17 +1,46 @@
 """Auditable decisions about ambiguous duplicate candidates."""
 
 from datetime import datetime, timezone
+from difflib import SequenceMatcher
 from uuid import uuid4
 
 
 def list_candidates(db, project_id: str) -> list[dict]:
     rows = db.connection.execute("""
-        SELECT c.id,c.paper_a,a.title,c.paper_b,b.title,c.reason,c.status,c.resolution
+        SELECT c.id,c.paper_a,a.title,c.paper_b,b.title,c.reason,c.status,c.resolution,
+               c.confidence_score,c.confidence_tier,
+               a.year,b.year,a.doi,b.doi,a.authors,b.authors,a.abstract,b.abstract
         FROM dedup_candidates c JOIN papers a ON a.id=c.paper_a JOIN papers b ON b.id=c.paper_b
         WHERE c.project_id=? ORDER BY c.rowid
     """, (project_id,)).fetchall()
-    return [dict(zip(("id", "paper_a", "title_a", "paper_b", "title_b", "reason", "status", "resolution"), row))
-            for row in rows]
+    return [
+        dict(zip(
+            ("id", "paper_a", "title_a", "paper_b", "title_b", "reason", "status", "resolution",
+             "confidence_score", "confidence_tier", "year_a", "year_b", "doi_a", "doi_b",
+             "authors_a", "authors_b", "abstract_a", "abstract_b"),
+            row,
+        ))
+        for row in rows
+    ]
+
+
+def word_diff_tokens(left: str, right: str) -> list[tuple[str, str]]:
+    """Return word-level diff (tag, text) pairs with tags in {'equal','insert','delete','replace'}."""
+    left_words = (left or "").split()
+    right_words = (right or "").split()
+    matcher = SequenceMatcher(None, left_words, right_words)
+    tokens: list[tuple[str, str]] = []
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            tokens.append(("equal", " ".join(left_words[i1:i2])))
+        elif tag == "delete":
+            tokens.append(("delete", " ".join(left_words[i1:i2])))
+        elif tag == "insert":
+            tokens.append(("insert", " ".join(right_words[j1:j2])))
+        elif tag == "replace":
+            tokens.append(("delete", " ".join(left_words[i1:i2])))
+            tokens.append(("insert", " ".join(right_words[j1:j2])))
+    return tokens
 
 
 def resolve_candidate(db, project_id: str, candidate_id: str, action: str, reviewer: str) -> None:
@@ -69,3 +98,30 @@ def resolve_candidate(db, project_id: str, candidate_id: str, action: str, revie
             "UPDATE dedup_candidates SET status='resolved',resolved_by=?,resolution=?,resolved_at=? WHERE id=?",
             (reviewer.strip(), action, now, candidate_id),
         )
+
+
+def confirm_very_high_candidates(db, project_id: str, reviewer: str, *, min_confidence: float = 0.95) -> dict:
+    if not reviewer.strip():
+        raise ValueError("Cần tên người duyệt.")
+    rows = db.connection.execute(
+        """SELECT id FROM dedup_candidates
+           WHERE project_id=? AND status='open'
+             AND confidence_score IS NOT NULL AND confidence_score >= ?
+           ORDER BY confidence_score DESC, rowid ASC""",
+        (project_id, min_confidence),
+    ).fetchall()
+    confirmed: list[str] = []
+    skipped: list[dict[str, str]] = []
+    for (candidate_id,) in rows:
+        current = db.connection.execute(
+            "SELECT status FROM dedup_candidates WHERE id=? AND project_id=?",
+            (candidate_id, project_id),
+        ).fetchone()
+        if not current or current[0] != "open":
+            continue
+        try:
+            resolve_candidate(db, project_id, candidate_id, "keep_a", reviewer)
+            confirmed.append(candidate_id)
+        except ValueError as exc:
+            skipped.append({"id": candidate_id, "reason": str(exc)})
+    return {"confirmed": confirmed, "skipped": skipped}

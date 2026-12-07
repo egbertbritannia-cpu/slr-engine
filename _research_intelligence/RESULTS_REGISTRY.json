@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-06T11:44:54Z",
+  "results": [
+    {
+      "result_id": "RES-01",
+      "exp_id": "EXP-01",
+      "metric": "offline_pytest_pass_rate",
+      "value": 1.0,
+      "numerator": 87,
+      "denominator": 87,
+      "unit": "ratio",
+      "scope": "software_verification",
+      "certainty": "VERIFIED",
+      "artifact": "artifacts/test-runs/20261206/main-merge-tests.log"
+    },
+    {
+      "result_id": "RES-02",
+      "exp_id": "EXP-03",
+      "metric": "synthetic_retain_recall",
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1,
+      "unit": "ratio",
+      "scope": "synthetic_fake_llm_only",
+      "certainty": "VERIFIED",
+      "artifact": "artifacts/test-runs/20261205/measured-workflow-report.json"
+    },
+    {
+      "result_id": "RES-03",
+      "exp_id": "EXP-03",
+      "metric": "synthetic_recall_at_1",
+      "value": 0.5,
+      "numerator": 1,
+      "denominator": 2,
+      "unit": "ratio",
+      "scope": "synthetic_fake_llm_only",
+      "certainty": "VERIFIED",
+      "artifact": "artifacts/test-runs/20261205/measured-workflow-report.json"
+    },
+    {
+      "result_id": "RES-04",
+      "exp_id": "EXP-03",
+      "metric": "synthetic_mrr_before_after",
+      "value": {
+        "before": 1.0,
+        "after": 1.0
+      },
+      "numerator": 2,
+      "denominator": 2,
+      "unit": "MRR",
+      "scope": "synthetic_fake_llm_only",
+      "certainty": "VERIFIED",
+      "artifact": "artifacts/test-runs/20261205/measured-workflow-report.json"
+    },
+    {
+      "result_id": "RES-05",
+      "exp_id": "EXP-03",
+      "metric": "synthetic_extraction_accuracy",
+      "value": 1.0,
+      "numerator": 2,
+      "denominator": 2,
+      "unit": "exact_match_ratio",
+      "scope": "synthetic_fake_llm_only",
+      "certainty": "VERIFIED",
+      "artifact": "artifacts/test-runs/20261205/measured-workflow-report.json"
+    },
+    {
+      "result_id": "RES-06",
+      "exp_id": "EXP-05",
+      "metric": "real_pilot_prisma_included",
+      "value": 3,
+      "numerator": 3,
+      "denominator": 100,
+      "unit": "papers",
+      "scope": "real_pilot_custom_protocol_ai_only",
+      "certainty": "VERIFIED",
+      "artifact": "artifacts/test-runs/20261205/real-rq-validation.json"
+    },
+    {
+      "result_id": "RES-07",
+      "exp_id": "EXP-05",
+      "metric": "real_pilot_evidence_cells_verified",
+      "value": 30,
+      "numerator": 30,
+      "denominator": 30,
+      "unit": "cells",
+      "scope": "real_pilot_page_substring_verified",
+      "certainty": "VERIFIED",
+      "artifact": "artifacts/test-runs/20261205/real-rq-validation.json"
+    },
+    {
+      "result_id": "RES-08",
+      "exp_id": "EXP-05",
+      "metric": "real_pilot_v1_cohens_kappa_ai_vs_ai",
+      "value": 1.0,
+      "numerator": 23,
+      "denominator": 23,
+      "unit": "kappa",
+      "scope": "ai_vs_ai_not_human_iaa",
+      "certainty": "VERIFIED",
+      "artifact": "artifacts/test-runs/20261205/real-ai-crosscheck.json"
+    },
+    {
+      "result_id": "RES-09",
+      "exp_id": "EXP-06",
+      "metric": "live_qwen3_5_4b_rag_claim_support",
+      "value": 0.2,
+      "numerator": 1,
+      "denominator": 5,
+      "unit": "ratio",
+      "scope": "real_pdfs_live_ollama_exploratory",
+      "certainty": "VERIFIED",
+      "artifact": "artifacts/test-runs/20261205/real-rag-quality.json"
+    },
+    {
+      "result_id": "RES-10",
+      "exp_id": "EXP-07",
+      "metric": "real_holdout_ai_benchmark_suite",
+      "value": null,
+      "numerator": null,
+      "denominator": null,
+      "unit": "unmeasured",
+      "scope": "real_holdout_human_gold",
+      "certainty": "VERIFIED_MISSING",
+      "artifact": "artifacts/test-runs/20261205/completion-audit.json"
+    }
+  ]
+}

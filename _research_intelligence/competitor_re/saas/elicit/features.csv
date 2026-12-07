@@ -1,0 +1,27 @@
+feature,area,priority,original,clone,notes
+Semantic + Keyword/Boolean Search across 138M corpus,Search & Corpus,must,yes,partial,source_adapters.py searches OpenAlex + Semantic Scholar; boolean_ast.py parses Boolean; lacks 138M unified semantic vector index
+ClinicalTrials.gov 545k trial registry search,Search & Corpus,could,yes,no,source_adapters.py does not query ClinicalTrials.gov API
+Multi-tab Gather (Question + Boolean + CT.gov + Library + RIS/BibTeX),Systematic Review,should,yes,partial,SCR-03 supports OpenAlex/S2 searches + RIS/BibTeX import; lacks parallel multi-tab staging workspace
+Retraction status search filter (exclude_retracted/include/only),Corpus Hygiene,must,yes,no,source_adapters.py and dedup.py do not filter or tag retracted studies natively
+Smart Library deduplication (Elicit ID/DOI/title similarity),Deduplication,must,yes,partial,dedup.py matches normalized DOI + RapidFuzz>=92 title queue; lacks Elicit semantic ID match
+Guided 6-stage Systematic Review pipeline,Systematic Review,must,yes,partial,SCR-01..SCR-13 cover protocol/search/screen/extract/synthesis/export; lacks unified SR setup propagation
+Abstract screening with PICO/context criteria & explanations,Screening,must,yes,partial,automation.py runs pilot-gated v1_paper screening with AI proposals & reasoning in SCR-04
+Full-text screening with independent criteria & verbatim exclusion quotes,Screening,must,yes,partial,SCR-05 supports V2 full-text screening; does not yet require verbatim substring quotes on AI exclusions
+Structured AI data extraction columns (up to 40 cols by tier),Data Extraction,must,yes,partial,extraction.py supports 10-col SWT302 or custom schema with unlimited local columns ($0)
+Multimodal figure & table extraction (Scale+ tier),Data Extraction,could,yes,no,documents.py extracts PDF text via PyMuPDF only; lacks multimodal VLM chart/figure extraction
+Verbatim sentence-level quote & source link provenance per cell,Provenance,must,yes,yes,evidence.py enforces normalized verbatim substring verification on non-N/A extracted values (SCR-07)
+Automated Research Report synthesis with inline citations,Synthesis,should,yes,partial,rag.py & synthesis.py generate snapshot-locked claims/gaps in SCR-10; lacks standalone 1-click report
+Interactive Research Agent (Library-first + uploaded files + artifacts),Agent & Synthesis,could,yes,partial,rag.py answers grounded questions over local corpus; lacks open-ended file-writing agent loop
+Reusable Agent Skills (SKILL.md instruction packages),Agent & Automation,should,yes,no,extraction.py uses JSON/SWT302 templates; lacks user-authored SKILL.md agent packages
+Scheduled recurring Routines (daily/weekly IANA TZ),Living Monitoring,could,yes,no,core/jobs.py runs desktop worker tasks locally without cloud cron schedules
+Browser Extension + local EZProxy institutional PDF fetch (+30pp yield),Full-Text Retrieval,should,yes,partial,documents.py fetches OA PDFs via Unpaywall + manual import; lacks browser extension/EZProxy hook
+Persistent Library with Zotero sync + collections + 30-day trash,Library Management,should,yes,partial,SCR-05 manages workspace PDFs and full-text storage; lacks Zotero OAuth sync and 30-day trash
+Opt-in Premium PDF parsing toggle,PDF Parsing,could,yes,no,Single local PyMuPDF extraction pipeline without tiered OCR/VLM parsing
+Shared Projects with context files & collaborator RBAC,Collaboration,could,yes,skip,Out of scope: slr-engine is single-user local-first desktop software
+Dual independent blinded screening (Enterprise tier),Inter-Rater QC,must,yes,partial,crosscheck.py runs 20% blind cross-check & Cohen kappa via CSV packet (SCR-08); single-user UI
+Multi-format export (CSV/XLSX/RIS/BIB/PDF/DOCX/TXT),Export,must,yes,partial,exporting.py exports CSV/JSON/PRISMA/evidence bundle (SCR-13); lacks native DOCX/PDF report writer
+Public & private share links,Sharing,could,yes,skip,Out of scope: offline local desktop app does not host public web URLs
+OpenAPI v2 REST API (48 endpoints) + Hosted OAuth MCP server,Developer Platform,could,yes,no,No external HTTP API or remote MCP server (intentional local-first security boundary)
+Non-destructive pause/resume on resource/quota limit (pausedForInsufficientQuota),Billing & Resilience,should,yes,partial,core/jobs.py has lease recovery; lacks Ollama-unavailable pause/resume state
+Canonical SHA-256 protocol & snapshot locks + deterministic Boolean/snowballing,Governance,must,no,yes,Unique slr-engine invariant (protocol.py + snapshot.py + snowball.py) avoids 33-39% Elicit recall loss
+Zero-cost offline Ollama inference + human-gated AI table isolation,Privacy & AI,must,no,yes,Unique slr-engine invariant (core/ollama.py + strict ai_* table separation)

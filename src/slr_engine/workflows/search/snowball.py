@@ -6,7 +6,16 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from slr_engine.core.jobs import enqueue
-from slr_engine.workflows.search.discovery import import_records, openalex_get, openalex_records, parse_import, saved_source_bytes
+from slr_engine.workflows.extraction.documents import latest_document, mine_pdf_references
+from slr_engine.workflows.search.discovery import (
+    import_records,
+    normalize_doi,
+    normalize_title,
+    openalex_get,
+    openalex_records,
+    parse_import,
+    saved_source_bytes,
+)
 from slr_engine.workflows.protocol import require_frozen
 from slr_engine.workflows.screening.screening import current_v2
 
@@ -304,3 +313,48 @@ def set_citation_paused(db, batch_id: str, paused: bool) -> None:
                 "UPDATE jobs SET status='pending',attempts=0,error=NULL,available_at=NULL,updated_at=? WHERE id=? AND status IN ('failed','paused','done')",
                 (datetime.now(timezone.utc).isoformat(), job_id),
             )
+
+
+def mine_seed_references_to_candidates(db, seed_id: str) -> list[dict]:
+    row = db.connection.execute(
+        """SELECT s.project_id, s.paper_id
+           FROM snowball_seeds s
+           JOIN papers p ON p.id=s.paper_id
+           WHERE s.id=?""",
+        (seed_id,),
+    ).fetchone()
+    if not row:
+        raise ValueError("Không tìm thấy seed.")
+    project_id, seed_paper_id = row
+    doc = latest_document(db, seed_paper_id)
+    if not doc or not doc.get("pages"):
+        return []
+
+    existing_rows = db.connection.execute(
+        """SELECT doi, title FROM papers
+           WHERE project_id=? AND id NOT IN (SELECT duplicate_id FROM paper_aliases)""",
+        (project_id,),
+    ).fetchall()
+    existing_dois = {norm for doi, _ in existing_rows if (norm := normalize_doi(doi))}
+    existing_titles = {norm for _, title in existing_rows if title and (norm := normalize_title(title))}
+
+    candidates: list[dict] = []
+    for ref in mine_pdf_references(doc["pages"]):
+        norm_doi = normalize_doi(ref.get("doi"))
+        norm_title = normalize_title(ref.get("title") or "")
+        already = bool(
+            (norm_doi and norm_doi in existing_dois)
+            or (norm_title and norm_title in existing_titles)
+        )
+        candidates.append(
+            {
+                "seed_id": seed_id,
+                "seed_paper_id": seed_paper_id,
+                "raw": ref["raw"],
+                "title": ref["title"],
+                "year": ref["year"],
+                "doi": norm_doi or ref.get("doi"),
+                "already_in_project": already,
+            }
+        )
+    return candidates

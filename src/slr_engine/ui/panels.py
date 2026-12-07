@@ -1,9 +1,13 @@
 """Local research workspace."""
 
+import csv
+import io
 import json
 import random
+import re
 
 import streamlit as st
+from slr_engine.ui.mac.components import retracted_badge_html
 from slr_engine.ui.mac.shell import render_note
 
 from slr_engine.workflows.screening.crosscheck import (
@@ -12,14 +16,45 @@ from slr_engine.workflows.screening.crosscheck import (
 )
 from slr_engine.workflows.screening.automation import (
     approve_pilot, approve_proposals, create_screening_run, export_pilot_reference, freeze_screening_input,
-    import_pilot_reference, pilot_report, save_reference, set_run_paused, start_pilot,
+    import_pilot_reference, pending_living_v1_papers, pilot_report, save_reference, set_run_paused, start_pilot,
 )
 from slr_engine.workflows.search.discovery import list_papers, start_openalex_search
-from slr_engine.workflows.extraction.documents import attach_pdf, latest_document, resolve_open_pdf, transcribe_page
+from slr_engine.workflows.extraction.documents import (
+    attach_pdf,
+    crop_pdf_region,
+    extract_page_tables,
+    latest_document,
+    pdf_sanity_checks,
+    render_page_with_highlight,
+    resolve_open_pdf,
+    transcribe_page,
+)
 from slr_engine.workflows.extraction.evidence import FIELDS, evidence_for, save_evidence
-from slr_engine.workflows.extraction.extraction import approve_evidence_proposal, set_extraction_paused, start_extraction
+from slr_engine.workflows.extraction.extraction import (
+    approve_evidence_proposal,
+    field_acceptance_telemetry,
+    set_extraction_paused,
+    start_extraction,
+)
+from slr_engine.workflows.extraction.studies import create_study, link_paper_to_study, list_studies
+from slr_engine.workflows.extraction.xlsx_io import export_extraction_workbook
 from slr_engine.ai.agents.critic import queue_critique, resolve_finding
-from slr_engine.workflows.synthesis.rubric import QUESTIONS, save_rubric
+from slr_engine.workflows.reporting.prisma_svg import records_to_ris
+from slr_engine.workflows.reporting.quality import living_review_delta
+from slr_engine.workflows.reporting.snapshot import get_snapshot
+from slr_engine.workflows.synthesis.meta_analysis import (
+    extract_verified_meta_inputs,
+    render_forest_svg,
+    render_funnel_svg,
+    run_meta_analysis,
+)
+from slr_engine.workflows.synthesis.rubric import (
+    QUESTIONS,
+    RUBRIC_FRAMEWORKS,
+    render_stoplight_svg,
+    rob_stoplight_summary,
+    save_rubric,
+)
 from slr_engine.workflows.protocol import get_protocol
 from slr_engine.ai.active_learning import prioritize_v1
 from slr_engine.ai.evaluation.evaluation_sets import freeze_eval_set, get_eval_draft, save_eval_draft
@@ -28,18 +63,174 @@ from slr_engine.core.jobs import interactive_model_lease
 from slr_engine.workflows.synthesis.synthesis import (
     approve_suggestion, set_synthesis_paused, start_synthesis, start_synthesis_merge, suggest_counter_queries,
 )
-from slr_engine.workflows.search.snowball import approve_seed, import_snowball, revalidate_seed, set_citation_paused, start_openalex_snowball, suggest_seeds
+from slr_engine.workflows.search.snowball import (
+    approve_seed,
+    import_snowball,
+    mine_seed_references_to_candidates,
+    revalidate_seed,
+    set_citation_paused,
+    start_openalex_snowball,
+    suggest_seeds,
+)
+from slr_engine.workflows.search.usage_policies import is_ai_allowed_for_paper, list_issn_policies, set_issn_policy
 from slr_engine.workflows.screening.v2 import set_v2_paused, start_v2, v2_summary
 from slr_engine.workflows.review.team_import import (
     accept_contribution_decision, accept_contribution_evidence, export_contribution, import_contribution,
-    resolve_contribution_item,
+    import_extraction_workbook, resolve_contribution_item,
 )
 
-def screening_form(db, project_id, revision, paper_id, stage):
+
+def issn_policy_panel(db, project_id: str, *, key_prefix: str) -> None:
+    """Manage per-ISSN AI usage rights on SCR-02 / SCR-03."""
+    with st.expander("Chính sách sử dụng AI theo ISSN (Usage Rights)", expanded=False):
+        policies = list_issn_policies(db, project_id)
+        if policies:
+            st.dataframe(
+                [
+                    {
+                        "ISSN": item["issn"],
+                        "Nhà xuất bản": item["publisher"],
+                        "Cho phép AI": item["ai_allowed"],
+                        "Ghi chú": item["note"],
+                        "Người duyệt": item["reviewer"],
+                        "Cập nhật": item["created_at"],
+                    }
+                    for item in policies
+                ],
+                hide_index=True,
+                use_container_width=True,
+            )
+        with st.form(f"issn_policy_form_{key_prefix}_{project_id}", enter_to_submit=False):
+            issn_code = st.text_input("Mã ISSN (XXXX-XXXX)", key=f"issn_code_{key_prefix}_{project_id}")
+            publisher = st.text_input("Nhà xuất bản / Tạp chí", key=f"issn_pub_{key_prefix}_{project_id}")
+            ai_allowed = st.checkbox(
+                "Cho phép AI xử lý bài thuộc ISSN này",
+                value=True,
+                key=f"issn_allowed_{key_prefix}_{project_id}",
+            )
+            note = st.text_input("Ghi chú chính sách ISSN", key=f"issn_note_{key_prefix}_{project_id}")
+            policy_reviewer = st.text_input("Người duyệt chính sách ISSN", key=f"issn_rev_{key_prefix}_{project_id}")
+            if st.form_submit_button("Lưu chính sách ISSN"):
+                try:
+                    set_issn_policy(
+                        db,
+                        project_id,
+                        issn_code,
+                        ai_allowed=bool(ai_allowed),
+                        publisher=publisher,
+                        note=note,
+                        reviewer=policy_reviewer,
+                    )
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+
+def pdf_split_viewer(db, project_id: str, paper_id: str, document: dict, *, stage_tag: str):
+    """Render an inline PDF page viewer with quote highlighting, sanity checks, and cropper."""
+    doc_id = document["id"]
+    page_key = f"pdf_viewer_page_{stage_tag}_{paper_id}_{doc_id}"
+    quote_key = f"pdf_viewer_quote_{stage_tag}_{paper_id}_{doc_id}"
+    hl_input_key = f"pdf_viewer_hl_input_{stage_tag}_{paper_id}_{doc_id}"
+    crop_key = f"pdf_viewer_crop_{stage_tag}_{paper_id}_{doc_id}"
+
+    if f"{page_key}_pending" in st.session_state:
+        st.session_state[page_key] = st.session_state.pop(f"{page_key}_pending")
+    if f"{quote_key}_pending" in st.session_state:
+        jumped_quote = st.session_state.pop(f"{quote_key}_pending")
+        st.session_state[quote_key] = jumped_quote
+        st.session_state[hl_input_key] = jumped_quote
+
+    def _jump(target_page: int | None, target_quote: str) -> None:
+        st.session_state[f"{page_key}_pending"] = max(1, int(target_page or 1))
+        st.session_state[f"{quote_key}_pending"] = str(target_quote or "")
+
+    try:
+        sanity_warnings = pdf_sanity_checks(db, paper_id, doc_id)
+    except ValueError:
+        sanity_warnings = []
+    for code in sanity_warnings:
+        if code == "title_not_in_pdf":
+            render_note("Cảnh báo kiểm tra PDF (title_not_in_pdf): Không tìm thấy tiêu đề trong 2 trang đầu.", tone="warning")
+        elif code == "author_not_in_pdf":
+            render_note("Cảnh báo kiểm tra PDF (author_not_in_pdf): Không tìm thấy họ tác giả trong 2 trang đầu.", tone="warning")
+        else:
+            render_note(f"Cảnh báo kiểm tra PDF: {code}", tone="warning")
+
+    current_page = max(1, int(st.session_state.get(page_key, 1) or 1))
+    if hl_input_key not in st.session_state:
+        st.session_state[hl_input_key] = st.session_state.get(quote_key, "")
+    active_quote = st.text_input("Đoạn tô sáng trên PDF", key=hl_input_key)
+    st.session_state[quote_key] = active_quote
+
+    try:
+        rendered = render_page_with_highlight(db, project_id, doc_id, current_page, active_quote)
+    except ValueError:
+        current_page = 1
+        st.session_state[page_key] = 1
+        try:
+            rendered = render_page_with_highlight(db, project_id, doc_id, current_page, active_quote)
+        except ValueError as exc:
+            st.error(str(exc))
+            return _jump
+
+    page_count = rendered["page_count"]
+    nav_cols = st.columns([1.0, 1.0, 1.2])
+    if nav_cols[0].button("◀ Trang trước", disabled=current_page <= 1, key=f"pdf_prev_{stage_tag}_{paper_id}_{doc_id}"):
+        st.session_state[page_key] = max(1, current_page - 1)
+        st.rerun()
+    if nav_cols[1].button("Trang sau ▶", disabled=current_page >= page_count, key=f"pdf_next_{stage_tag}_{paper_id}_{doc_id}"):
+        st.session_state[page_key] = min(page_count, current_page + 1)
+        st.rerun()
+    nav_cols[2].caption(f"Trang {rendered['page']} / {page_count}")
+
+    st.image(rendered["png"], caption=f"Trang PDF {rendered['page']} / {page_count}")
+    if rendered["bboxes"]:
+        st.caption(f"Đã định vị {len(rendered['bboxes'])} vùng khớp trên trang {rendered['page']}.")
+
+    with st.expander(f"Bảng trích xuất từ trang {rendered['page']} (PyMuPDF)", expanded=False):
+        try:
+            page_tables = extract_page_tables(document["path"], rendered["page"])
+        except Exception as exc:
+            page_tables = []
+            st.error(str(exc))
+        if not page_tables:
+            st.caption("Không phát hiện bảng trên trang này.")
+        else:
+            for t_idx, tbl in enumerate(page_tables, start=1):
+                st.caption(f"Bảng {t_idx} (trang {rendered['page']})")
+                if tbl.get("markdown"):
+                    st.code(tbl["markdown"], language=None)
+                if tbl.get("rows"):
+                    st.dataframe(tbl["rows"], hide_index=True, use_container_width=True)
+
+    with st.expander("Cắt vùng PDF (Crop)", expanded=False):
+        c_cols = st.columns(4)
+        x0 = c_cols[0].number_input("x0", min_value=0.0, max_value=1.0, value=0.0, step=0.05, key=f"crop_x0_{stage_tag}_{paper_id}_{doc_id}")
+        y0 = c_cols[1].number_input("y0", min_value=0.0, max_value=1.0, value=0.0, step=0.05, key=f"crop_y0_{stage_tag}_{paper_id}_{doc_id}")
+        x1 = c_cols[2].number_input("x1", min_value=0.0, max_value=1.0, value=1.0, step=0.05, key=f"crop_x1_{stage_tag}_{paper_id}_{doc_id}")
+        y1 = c_cols[3].number_input("y1", min_value=0.0, max_value=1.0, value=0.5, step=0.05, key=f"crop_y1_{stage_tag}_{paper_id}_{doc_id}")
+        if st.button("Cắt vùng PDF", key=f"crop_btn_{stage_tag}_{paper_id}_{doc_id}"):
+            try:
+                cropped = crop_pdf_region(db, project_id, doc_id, rendered["page"], (float(x0), float(y0), float(x1), float(y1)))
+                st.session_state[crop_key] = (rendered["page"], cropped)
+            except ValueError as exc:
+                st.error(str(exc))
+        saved_crop = st.session_state.get(crop_key)
+        if saved_crop:
+            st.image(saved_crop[1], caption=f"Vùng cắt trang {saved_crop[0]}")
+
+    return _jump
+
+
+def screening_form(db, project_id, revision, paper_id, stage, *, on_saved=None, on_jump_to_quote=None):
     st.subheader(f"Quyết định {stage}")
     previous = latest_decision(db, paper_id, revision, stage)
     if previous:
         st.text(f"Quyết định gần nhất: {previous['label']} — {previous['reason']}")
+        if stage == "V2" and (previous.get("quote") or "").strip() and callable(on_jump_to_quote):
+            if st.button("Jump to PDF Quote", key=f"jump_v2_prev_{paper_id}_{revision}"):
+                on_jump_to_quote(previous.get("document_page") or 1, previous["quote"])
+                st.rerun()
         if stage == "V2" and not current_v2(db, paper_id, revision):
             render_note("Quyết định V2 cần xem lại vì V1 hoặc tài liệu đã thay đổi.", tone="warning")
         with st.expander("Lịch sử quyết định"):
@@ -56,6 +247,8 @@ def screening_form(db, project_id, revision, paper_id, stage):
             try:
                 decide(db, project_id, revision, paper_id, stage, label, reason, quote, reviewer,
                        near_rq=near_rq, page=int(page) if page is not None else None)
+                if callable(on_saved):
+                    on_saved()
                 st.rerun()
             except ValueError as exc:
                 st.error(str(exc))
@@ -135,10 +328,16 @@ def document_form(db, project_id, paper_id):
                         st.error(str(exc))
 
 
-def v2_panel(db, project_id, revision, paper_id):
+def v2_panel(db, project_id, revision, paper_id, *, on_jump_to_quote=None):
+    ai_allowed, restricted_issn = is_ai_allowed_for_paper(db, project_id, paper_id)
     with st.expander("Đọc toàn văn với Ollama"):
+        if not ai_allowed:
+            render_note(
+                f"Chính sách ISSN ({restricted_issn}): Bài này chỉ được xử lý thủ công; AI bị hạn chế.",
+                tone="warning",
+            )
         model = st.text_input("Model đọc toàn văn", value="qwen3.5:4b")
-        if st.button("Tạo lượt đọc V2"):
+        if st.button("Tạo lượt đọc V2", disabled=not ai_allowed):
             try:
                 start_v2(db, project_id, revision, paper_id, model)
                 st.rerun()
@@ -165,20 +364,160 @@ def v2_panel(db, project_id, revision, paper_id):
                     st.error(str(exc))
             if refresh.button("Cập nhật đọc V2"):
                 st.rerun()
-            st.json(v2_summary(db, run_id))
+            summary = v2_summary(db, run_id)
+            st.json(summary)
+            if callable(on_jump_to_quote):
+                jump_targets: list[tuple[int, str]] = []
+                seen_targets: set[tuple[int, str]] = set()
+                if (summary.get("quote") or "").strip():
+                    pair = (int(summary.get("page") or 1), summary["quote"])
+                    seen_targets.add(pair)
+                    jump_targets.append(pair)
+                for finding in summary.get("findings") or []:
+                    if isinstance(finding, dict):
+                        q_text = str(finding.get("quote") or "").strip()
+                        if q_text:
+                            pair = (int(finding.get("page") or 1), q_text)
+                            if pair not in seen_targets:
+                                seen_targets.add(pair)
+                                jump_targets.append(pair)
+                for idx, (q_page, q_text) in enumerate(jump_targets):
+                    j_cols = st.columns([2.5, 1.0])
+                    j_cols[0].text(f"Trang {q_page}: {q_text[:80]}")
+                    if j_cols[1].button("Jump to PDF Quote", key=f"jump_v2_ai_{run_id}_{idx}"):
+                        on_jump_to_quote(q_page, q_text)
+                        st.rerun()
 
 
-def evidence_form(db, project_id, revision, paper_id):
+def _render_rob_stoplight_preview(db, project_id: str, revision: str, preferred_framework: str | None = None) -> None:
+    rob_rows = rob_stoplight_summary(db, project_id, revision)
+    if not rob_rows:
+        return
+    active_fw = preferred_framework if any(r["framework"] == preferred_framework for r in rob_rows) else rob_rows[-1]["framework"]
+    st.subheader("Bảng tóm tắt Risk of Bias (Stoplight)")
+    st.dataframe(
+        [
+            {
+                "Bài báo": row["title"],
+                "Khung": row["framework"],
+                "Tổng thể": row["overall"],
+                "Mức rủi ro": row["overall_tier"],
+                "Chi tiết": ", ".join(f"{k}={v}" for k, v in row["domains"].items()),
+            }
+            for row in rob_rows
+        ],
+        hide_index=True,
+        use_container_width=True,
+    )
+    st.image(render_stoplight_svg(rob_rows, active_fw), caption=f"RoB Stoplight ({active_fw})")
+
+
+def evidence_form(db, project_id, revision, paper_id, *, on_jump_to_quote=None):
     st.subheader("Bằng chứng đã duyệt")
-    st.dataframe(evidence_for(db, paper_id, revision), hide_index=True, use_container_width=True)
+    saved_entries = evidence_for(db, paper_id, revision)
+    st.dataframe(saved_entries, hide_index=True, use_container_width=True)
+    if callable(on_jump_to_quote):
+        jumpable_entries = [
+            entry for entry in saved_entries
+            if (entry.get("quote") or "").strip() and entry.get("page")
+        ]
+        for entry in jumpable_entries:
+            j_cols = st.columns([2.5, 1.0])
+            j_cols[0].text(f"{entry['field']} (tr. {entry['page']}): {entry['quote'][:70]}")
+            if j_cols[1].button("Jump to PDF Quote", key=f"jump_ev_cell_{entry['id']}"):
+                on_jump_to_quote(int(entry["page"]), entry["quote"])
+                st.rerun()
+
     document = latest_document(db, paper_id)
     protocol = get_protocol(db, revision)["content"]
     custom_fields = protocol.get("evidence_fields") or []
-    fields = [item["name"] for item in custom_fields] if custom_fields and protocol.get("profile") != "SWT302 W7" else FIELDS
+    is_custom_schema = bool(custom_fields and protocol.get("profile") != "SWT302 W7")
+    fields = [item["name"] for item in custom_fields] if is_custom_schema else FIELDS
+    field_specs = {item["name"]: item for item in custom_fields} if is_custom_schema else {}
     gate_config = protocol.get("quality_gates") or {}
+
+    try:
+        workbook_bytes = export_extraction_workbook(db, project_id, revision)
+        st.download_button(
+            "Tải bảng trích xuất (.xlsx)",
+            workbook_bytes,
+            file_name="extraction-workbook.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key=f"dl_xlsx_scr07_{project_id}_{revision}_{paper_id}",
+            on_click="ignore",
+        )
+    except ValueError:
+        pass
+
+    telemetry_rows = field_acceptance_telemetry(db, project_id, revision)
+    if telemetry_rows:
+        with st.expander("Thống kê chấp nhận đề xuất theo trường", expanded=False):
+            st.dataframe(telemetry_rows, hide_index=True, use_container_width=True)
+
+    studies = list_studies(db, project_id, revision)
+    with st.expander("Nhóm bài báo thành Study (1:N)", expanded=False):
+        if studies:
+            st.dataframe(
+                [
+                    {
+                        "Study ID": s["id"],
+                        "Tên Study": s["label"],
+                        "Số bài": len(s["papers"]),
+                        "Các bài": ", ".join(f"{p['role']}: {p['title']}" for p in s["papers"]),
+                    }
+                    for s in studies
+                ],
+                hide_index=True,
+                use_container_width=True,
+            )
+        official_papers = list_papers(db, project_id, revision)
+        paper_titles = {p["id"]: p["title"] for p in official_papers}
+        with st.form(f"create_study_form_{project_id}_{revision}_{paper_id}", enter_to_submit=False):
+            study_label = st.text_input("Tên Study mới", key=f"study_label_{project_id}_{revision}_{paper_id}")
+            default_pids = [paper_id] if paper_id in paper_titles else []
+            selected_pids = st.multiselect(
+                "Các bài báo thuộc Study",
+                list(paper_titles),
+                default=default_pids,
+                format_func=lambda pid: paper_titles.get(pid, pid),
+                key=f"study_papers_{project_id}_{revision}_{paper_id}",
+            )
+            if st.form_submit_button("Tạo Study"):
+                try:
+                    create_study(db, project_id, revision, study_label, selected_pids)
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+        if studies and paper_id in paper_titles:
+            study_labels = {s["id"]: s["label"] for s in studies}
+            with st.form(f"link_study_form_{project_id}_{revision}_{paper_id}", enter_to_submit=False):
+                target_study = st.selectbox(
+                    "Chọn Study để liên kết bài hiện tại",
+                    list(study_labels),
+                    format_func=lambda sid: study_labels[sid],
+                    key=f"link_study_sel_{project_id}_{revision}_{paper_id}",
+                )
+                link_role = st.selectbox(
+                    "Vai trò trong Study",
+                    ["companion", "primary"],
+                    key=f"link_study_role_{project_id}_{revision}_{paper_id}",
+                )
+                if st.form_submit_button("Liên kết bài vào Study"):
+                    try:
+                        link_paper_to_study(db, target_study, paper_id, role=link_role)
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+
+    ev_ai_allowed, ev_restricted_issn = is_ai_allowed_for_paper(db, project_id, paper_id)
     with st.expander("Đề xuất bằng chứng bằng Ollama"):
+        if not ev_ai_allowed:
+            render_note(
+                f"Chính sách ISSN ({ev_restricted_issn}): Bài này chỉ trích xuất thủ công; AI bị hạn chế.",
+                tone="warning",
+            )
         model = st.text_input("Model trích xuất", value="qwen3.5:4b")
-        if st.button("Bắt đầu trích xuất"):
+        if st.button("Bắt đầu trích xuất", disabled=not ev_ai_allowed):
             try:
                 start_extraction(db, project_id, revision, paper_id, model)
                 st.rerun()
@@ -209,6 +548,14 @@ def evidence_form(db, project_id, revision, paper_id):
             """, (run_id,)).fetchall()
             st.dataframe([dict(zip(("id", "trường", "giá trị", "trang", "đoạn dẫn", "trạng thái", "chi tiết"), row))
                           for row in proposals], hide_index=True, use_container_width=True)
+            if callable(on_jump_to_quote):
+                for p_row in proposals:
+                    if (p_row[4] or "").strip() and p_row[3]:
+                        jp_cols = st.columns([2.5, 1.0])
+                        jp_cols[0].text(f"Đề xuất {p_row[1]} (tr. {p_row[3]}): {p_row[4][:70]}")
+                        if jp_cols[1].button("Jump to PDF Quote", key=f"jump_ev_prop_{p_row[0]}"):
+                            on_jump_to_quote(int(p_row[3]), p_row[4])
+                            st.rerun()
             pending_proposals = [row for row in proposals if row[5] == "needs_review"]
             if pending_proposals:
                 proposal_id = st.selectbox("Đề xuất cần duyệt", [r[0] for r in pending_proposals],
@@ -218,29 +565,111 @@ def evidence_form(db, project_id, revision, paper_id):
                 verified_metric = st.checkbox("Xác nhận đề xuất là metric cụ thể")
                 if st.button("Duyệt đề xuất bằng chứng"):
                     try:
-                        approve_evidence_proposal(db, proposal_id, actor, numeric_result_verified=verified_number,
-                                                  specific_metric_verified=verified_metric)
+                        prop_row = next(r for r in pending_proposals if r[0] == proposal_id)
+                        bbox_json = None
+                        if document and document.get("integrity") == "verified" and (prop_row[4] or "").strip() and prop_row[3]:
+                            try:
+                                bboxes = render_page_with_highlight(
+                                    db, project_id, document["id"], int(prop_row[3]), prop_row[4]
+                                )["bboxes"]
+                                if bboxes:
+                                    bbox_json = json.dumps(bboxes, ensure_ascii=False)
+                            except ValueError:
+                                bbox_json = None
+                        approve_evidence_proposal(
+                            db, proposal_id, actor,
+                            numeric_result_verified=verified_number,
+                            specific_metric_verified=verified_metric,
+                            bbox_json=bbox_json,
+                        )
                         st.rerun()
                     except ValueError as exc:
                         st.error(str(exc))
             if st.button("Cập nhật trích xuất"):
                 st.rerun()
-    with st.form("evidence"):
-        field = st.selectbox("Trường", fields, key=f"evidence_field_{paper_id}")
-        value = st.text_area("Giá trị", key=f"evidence_value_{paper_id}")
+
+    field = st.selectbox("Trường", fields, key=f"evidence_field_{paper_id}")
+    field_spec = field_specs.get(field, {"name": field, "type": "text"})
+    field_type = field_spec.get("type", "text")
+    field_options = list(field_spec.get("options") or [])
+    with st.form("evidence", enter_to_submit=False):
+        if field_type in ("boolean", "integer", "date", "select_one", "select_many"):
+            mark_na = st.checkbox("Đánh dấu N/A (không áp dụng)", key=f"evidence_na_{paper_id}_{field}")
+            if field_type == "boolean":
+                bool_val = st.checkbox("Giá trị boolean (true/false)", key=f"evidence_bool_{paper_id}_{field}")
+                value = "N/A" if mark_na else ("true" if bool_val else "false")
+            elif field_type == "integer":
+                int_val = st.number_input("Giá trị số nguyên", step=1, value=0, format="%d", key=f"evidence_int_{paper_id}_{field}")
+                value = "N/A" if mark_na else str(int(int_val))
+            elif field_type == "date":
+                date_val = st.date_input("Giá trị ngày (YYYY-MM-DD)", key=f"evidence_date_{paper_id}_{field}")
+                value = "N/A" if mark_na else date_val.isoformat()
+            elif field_type == "select_one":
+                sel_val = st.selectbox("Giá trị chọn một", field_options, key=f"evidence_s1_{paper_id}_{field}")
+                value = "N/A" if mark_na else str(sel_val)
+            else:
+                multi_val = st.multiselect("Giá trị chọn nhiều", field_options, key=f"evidence_sm_{paper_id}_{field}")
+                value = "N/A" if mark_na else ";".join(multi_val)
+        else:
+            val_key = f"evidence_value_{paper_id}" if field_type == "text" else f"evidence_value_{paper_id}_{field}"
+            value = st.text_area("Giá trị", key=val_key)
+
         numeric_verified = st.checkbox(f"Xác nhận đây là kết quả số (chỉ áp dụng cho {gate_config.get('result_field', 'Kết quả')})")
         metric_verified = st.checkbox(f"Xác nhận metric cụ thể (chỉ áp dụng cho {gate_config.get('metric_field', 'Metric')})")
         page = st.number_input("Trang PDF", min_value=1, value=1)
         quote = st.text_area("Đoạn dẫn nguyên văn", key=f"evidence_quote_{paper_id}")
         reviewer = st.text_input("Người duyệt", key=f"evidence_reviewer_{paper_id}")
+        linked_studies = [s for s in studies if any(p["paper_id"] == paper_id for p in s.get("papers", []))]
+        with st.expander("Phân tầng Arm × Timepoint × Outcome (tùy chọn)", expanded=False):
+            selected_study_id = st.selectbox(
+                "Study gắn với bằng chứng",
+                [""] + [s["id"] for s in linked_studies],
+                format_func=lambda sid: "Không gắn Study (mặc định)" if not sid else next(s["label"] for s in linked_studies if s["id"] == sid),
+                key=f"ev_study_{paper_id}_{revision}",
+            )
+            arm_label = st.text_input("Nhánh nghiên cứu (Arm)", key=f"ev_arm_{paper_id}_{revision}")
+            timepoint_label = st.text_input("Thời điểm (Timepoint)", key=f"ev_timepoint_{paper_id}_{revision}")
+            repeat_raw = st.text_input("Chỉ số lặp (Repeat Index)", key=f"ev_repeat_{paper_id}_{revision}")
+            parent_row_id = st.selectbox(
+                "Dòng bằng chứng cha (Parent Row)",
+                [""] + [entry["id"] for entry in saved_entries],
+                format_func=lambda eid: "Không có (dòng gốc)" if not eid else next(f"{entry['field']}: {entry['value'][:40]}" for entry in saved_entries if entry["id"] == eid),
+                key=f"ev_parent_{paper_id}_{revision}",
+            )
         if st.form_submit_button("Lưu bằng chứng"):
             try:
-                save_evidence(db, project_id, revision, paper_id, field, value,
-                              document["id"] if document else None, page if document else None, quote, reviewer,
-                              numeric_result_verified=numeric_verified, specific_metric_verified=metric_verified)
+                parsed_repeat = None
+                if repeat_raw.strip():
+                    if not re.fullmatch(r"[0-9]+", repeat_raw.strip()):
+                        raise ValueError("Chỉ số lặp phải là số nguyên không âm.")
+                    parsed_repeat = int(repeat_raw.strip())
+                bbox_json = None
+                if document and document.get("integrity") == "verified" and value.strip().upper() != "N/A" and quote.strip():
+                    try:
+                        bboxes = render_page_with_highlight(
+                            db, project_id, document["id"], int(page), quote
+                        )["bboxes"]
+                        if bboxes:
+                            bbox_json = json.dumps(bboxes, ensure_ascii=False)
+                    except ValueError:
+                        bbox_json = None
+                save_evidence(
+                    db, project_id, revision, paper_id, field, value,
+                    document["id"] if document else None, int(page) if document else None,
+                    quote, reviewer,
+                    numeric_result_verified=numeric_verified,
+                    specific_metric_verified=metric_verified,
+                    bbox_json=bbox_json,
+                    study_id=selected_study_id or None,
+                    parent_row_id=parent_row_id or None,
+                    arm_label=arm_label or None,
+                    timepoint_label=timepoint_label or None,
+                    repeat_index=parsed_repeat,
+                )
                 st.rerun()
             except ValueError as exc:
                 st.error(str(exc))
+
     if protocol.get("profile") == "SWT302 W7":
         entries = evidence_for(db, paper_id, revision)
         evidence_lookup = {entry["id"]: entry for entry in entries}
@@ -267,6 +696,92 @@ def evidence_form(db, project_id, revision, paper_id):
                             st.rerun()
                         except ValueError as exc:
                             st.error(str(exc))
+        _render_rob_stoplight_preview(db, project_id, revision, "SWT302_4ITEM")
+    else:
+        available_frameworks = ["ROB2", "ROBINS_I", "NOS", "JBI", "CUSTOM_CUTOFF"]
+        selected_fw = st.selectbox(
+            "Khung đánh giá Risk of Bias",
+            available_frameworks,
+            format_func=lambda k: RUBRIC_FRAMEWORKS[k]["label"],
+            key=f"rob_framework_{paper_id}_{revision}",
+        )
+        with st.expander("Đánh giá Risk of Bias (RoB / QA)", expanded=False):
+            entries = evidence_for(db, paper_id, revision)
+            supporting_entries = [
+                entry for entry in entries
+                if (entry.get("value") or "").strip().upper() != "N/A" and (entry.get("quote") or "").strip()
+            ]
+            if not supporting_entries:
+                render_note("Cần lưu ít nhất một bằng chứng có đoạn dẫn nguyên văn (không phải N/A) trước khi đánh giá RoB.", tone="info")
+            else:
+                evidence_lookup = {entry["id"]: entry for entry in supporting_entries}
+                with st.form(f"rob_form_{paper_id}_{selected_fw}", enter_to_submit=False):
+                    domain_judgments: dict[str, dict] = {}
+                    config_error: str | None = None
+                    if selected_fw in ("ROB2", "ROBINS_I", "JBI"):
+                        fw_spec = RUBRIC_FRAMEWORKS[selected_fw]
+                        opts = list(fw_spec["options"])
+                        for dom_key, dom_label in fw_spec["domains"].items():
+                            choice = st.selectbox(dom_label, opts, key=f"rob_dom_{selected_fw}_{dom_key}_{paper_id}")
+                            eids = st.multiselect(
+                                f"Bằng chứng cho {dom_label}",
+                                list(evidence_lookup),
+                                format_func=lambda item_id: f"{evidence_lookup[item_id]['field']} — {evidence_lookup[item_id]['value'][:50]}",
+                                key=f"rob_ev_{selected_fw}_{dom_key}_{paper_id}",
+                            )
+                            domain_judgments[dom_key] = {"judgment": choice, "evidence_ids": eids}
+                    elif selected_fw == "NOS":
+                        fw_spec = RUBRIC_FRAMEWORKS["NOS"]
+                        for dom_key, dom_label in fw_spec["domains"].items():
+                            max_s = int(fw_spec["max_stars"][dom_key])
+                            stars = st.number_input(
+                                dom_label,
+                                min_value=0,
+                                max_value=max_s,
+                                value=0,
+                                step=1,
+                                key=f"rob_dom_NOS_{dom_key}_{paper_id}",
+                            )
+                            eids = st.multiselect(
+                                f"Bằng chứng cho {dom_label}",
+                                list(evidence_lookup),
+                                format_func=lambda item_id: f"{evidence_lookup[item_id]['field']} — {evidence_lookup[item_id]['value'][:50]}",
+                                key=f"rob_ev_NOS_{dom_key}_{paper_id}",
+                            )
+                            domain_judgments[dom_key] = {"stars": int(stars), "evidence_ids": eids}
+                    else:
+                        raw_weights = protocol.get("rubric_weights")
+                        if not isinstance(raw_weights, dict) or not raw_weights:
+                            config_error = "Protocol chưa cấu hình rubric_weights cho CUSTOM_CUTOFF."
+                        else:
+                            weights_map = raw_weights["weights"] if isinstance(raw_weights.get("weights"), dict) else raw_weights
+                            if not weights_map:
+                                config_error = "Protocol chưa cấu hình rubric_weights hợp lệ cho CUSTOM_CUTOFF."
+                            else:
+                                opts = list(RUBRIC_FRAMEWORKS["CUSTOM_CUTOFF"]["options"])
+                                for dom_key, spec in weights_map.items():
+                                    dom_label = str(spec.get("label") or dom_key) if isinstance(spec, dict) else str(dom_key)
+                                    choice = st.selectbox(dom_label, opts, key=f"rob_dom_CUSTOM_{dom_key}_{paper_id}")
+                                    eids = st.multiselect(
+                                        f"Bằng chứng cho {dom_label}",
+                                        list(evidence_lookup),
+                                        format_func=lambda item_id: f"{evidence_lookup[item_id]['field']} — {evidence_lookup[item_id]['value'][:50]}",
+                                        key=f"rob_ev_CUSTOM_{dom_key}_{paper_id}",
+                                    )
+                                    domain_judgments[dom_key] = {"judgment": choice, "evidence_ids": eids}
+                    if config_error:
+                        render_note(config_error, tone="warning")
+                    rob_reviewer = st.text_input("Người đánh giá RoB", key=f"rob_reviewer_{paper_id}_{revision}_{selected_fw}")
+                    if st.form_submit_button("Lưu đánh giá RoB", disabled=bool(config_error)):
+                        try:
+                            save_rubric(
+                                db, project_id, revision, paper_id, None, None, rob_reviewer,
+                                framework=selected_fw, domain_judgments=domain_judgments,
+                            )
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc))
+        _render_rob_stoplight_preview(db, project_id, revision, selected_fw)
 
 
 def bulk_extraction_panel(db, project_id, revision, papers):
@@ -368,10 +883,18 @@ def automation_panel(db, project_id, revision, papers):
         input_id = st.selectbox("Tập V1 đã chốt", [row[0] for row in inputs],
             format_func=lambda key: next(f"{row[2]} · {len(json.loads(row[1]))} bài · {'thăm dò' if row[3] else 'chính thức'}" for row in inputs if row[0] == key))
         ids = json.loads(next(row[1] for row in inputs if row[0] == input_id))
+        pending_v1 = pending_living_v1_papers(db, project_id, revision, ids)
+        st.caption(f"Bài chưa có quyết định V1 chính thức (Living V1 pending): {len(pending_v1)} / {len(ids)}")
         model = st.text_input("Model Ollama", value="qwen3.5:4b")
         mode = st.selectbox("Loại lượt", ["pilot", "full"], format_func=lambda value: "Pilot" if value == "pilot" else "Toàn bộ")
+        skip_verified = False
         if mode == "full":
             st.caption("Lượt chính thức dùng pilot đã duyệt gần nhất cùng protocol, model, prompt và cấu hình. Tập pilot có thể khác tập chính thức; cần xem phạm vi mẫu trước khi suy rộng kết quả.")
+            skip_verified = st.checkbox(
+                "Bỏ qua bài đã có quyết định V1 chính thức (skip_verified_primaries)",
+                value=False,
+                key=f"v1_skip_verified_{project_id}_{revision}_{input_id}",
+            )
         sample_size = st.number_input("Số bài pilot", min_value=1, max_value=len(ids), value=min(24, len(ids)))
         seed = st.number_input("Seed pilot", value=42, min_value=0)
         names = {paper["id"]: paper["title"] for paper in papers}
@@ -385,8 +908,11 @@ def automation_panel(db, project_id, revision, papers):
                         raise ValueError("Số đối chứng vượt kích thước pilot.")
                     remaining = [paper_id for paper_id in ids if paper_id not in controls]
                     selected_ids = controls + random.Random(int(seed)).sample(remaining, int(sample_size) - len(controls))
-                run_id = create_screening_run(db, project_id, revision, mode, model, selected_ids, input_id,
-                                              int(seed) if mode == "pilot" else None)
+                run_id = create_screening_run(
+                    db, project_id, revision, mode, model, selected_ids, input_id,
+                    int(seed) if mode == "pilot" else None,
+                    skip_verified_primaries=bool(skip_verified and mode == "full"),
+                )
                 render_note(f"Đã tạo lượt {run_id}. " + ("Hãy khóa nhãn tham chiếu trước khi chạy pilot." if mode == "pilot" else "Worker xử lý từng bài."), tone="success")
             except Exception as exc:
                 st.error(str(exc))
@@ -529,6 +1055,103 @@ def snowball_panel(db, project_id, revision):
         upload = st.file_uploader("Danh sách bài từ seed", type=["csv", "ris", "bib"])
         scanned = st.number_input("Số bài đã lướt", min_value=0)
         filter_text = st.text_input("Bộ lọc P/I đã dùng")
+        with st.expander("Mine References from Seed PDF (Bibliomine)", expanded=False):
+            try:
+                mined_refs = mine_seed_references_to_candidates(db, seed_id)
+            except ValueError as exc:
+                mined_refs = []
+                st.error(str(exc))
+            if not mined_refs:
+                render_note("Seed chưa có PDF hợp lệ hoặc chưa tìm thấy danh sách tài liệu tham khảo.", tone="info")
+            else:
+                st.dataframe(
+                    [
+                        {
+                            "Đã có trong dự án": bool(ref["already_in_project"]),
+                            "Năm": ref.get("year") or "",
+                            "DOI": ref.get("doi") or "",
+                            "Tiêu đề": ref.get("title") or "",
+                            "Trích dẫn gốc": ref.get("raw") or "",
+                        }
+                        for ref in mined_refs
+                    ],
+                    hide_index=True,
+                    use_container_width=True,
+                )
+                ris_rows = [
+                    {
+                        "record_id": f"bib-{idx + 1}",
+                        "title": ref.get("title") or ref.get("raw", "")[:120],
+                        "year": ref.get("year") or "",
+                        "doi": ref.get("doi") or "",
+                    }
+                    for idx, ref in enumerate(mined_refs)
+                ]
+                csv_buf = io.StringIO(newline="")
+                writer = csv.DictWriter(csv_buf, fieldnames=["title", "year", "doi", "raw", "already_in_project"])
+                writer.writeheader()
+                for ref in mined_refs:
+                    writer.writerow({
+                        "title": ref.get("title") or ref.get("raw", "")[:120],
+                        "year": ref.get("year") or "",
+                        "doi": ref.get("doi") or "",
+                        "raw": ref.get("raw") or "",
+                        "already_in_project": bool(ref["already_in_project"]),
+                    })
+                bm_dl = st.columns(2)
+                bm_dl[0].download_button(
+                    "Tải tham khảo Bibliomine (.ris)",
+                    records_to_ris(ris_rows),
+                    file_name=f"bibliomine-{seed_id}.ris",
+                    mime="application/x-research-info-systems",
+                    key=f"dl_bib_ris_{seed_id}",
+                    on_click="ignore",
+                )
+                bm_dl[1].download_button(
+                    "Tải tham khảo Bibliomine (.csv)",
+                    csv_buf.getvalue().encode("utf-8-sig"),
+                    file_name=f"bibliomine-{seed_id}.csv",
+                    mime="text/csv",
+                    key=f"dl_bib_csv_{seed_id}",
+                    on_click="ignore",
+                )
+                default_indices = [idx for idx, ref in enumerate(mined_refs) if not ref["already_in_project"]]
+                selected_indices = st.multiselect(
+                    "Chọn tham khảo để đưa vào Snowballing",
+                    list(range(len(mined_refs))),
+                    default=default_indices,
+                    format_func=lambda idx: f"[{idx + 1}] {mined_refs[idx].get('title') or mined_refs[idx].get('raw', '')[:80]}",
+                    key=f"bib_select_{seed_id}",
+                )
+                if st.button("Đưa tham khảo đã chọn vào Snowballing (chờ V1/V2)", key=f"bib_import_{seed_id}"):
+                    try:
+                        if not selected_indices:
+                            raise ValueError("Cần chọn ít nhất một tài liệu tham khảo để đưa vào Snowballing.")
+                        stage_buf = io.StringIO(newline="")
+                        stage_writer = csv.DictWriter(stage_buf, fieldnames=["title", "year", "doi", "abstract", "authors"])
+                        stage_writer.writeheader()
+                        for idx in selected_indices:
+                            ref = mined_refs[idx]
+                            stage_writer.writerow({
+                                "title": ref.get("title") or ref.get("raw", "")[:120],
+                                "year": ref.get("year") or "",
+                                "doi": ref.get("doi") or "",
+                                "abstract": ref.get("raw") or "",
+                                "authors": "",
+                            })
+                        import_snowball(
+                            db,
+                            seed_id,
+                            direction,
+                            stage_buf.getvalue().encode("utf-8-sig"),
+                            "csv",
+                            len(mined_refs),
+                            filter_text,
+                        )
+                        render_note("Đã đưa tham khảo Bibliomine vào Snowballing; các bài mới cần qua V1 và V2.", tone="success")
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
         if st.button("Tìm trích dẫn qua OpenAlex"):
             try:
                 start_openalex_snowball(db, seed_id, direction, filter_text)
@@ -673,6 +1296,18 @@ def contribution_panel(db, project_id, revision):
     if st.session_state.get("contribution_export", (None, None))[:2] == (project_id, revision):
         st.download_button("Tải gói đóng góp", st.session_state["contribution_export"][2],
                            file_name="slr-contribution.json", mime="application/json")
+    try:
+        xlsx_bytes = export_extraction_workbook(db, project_id, revision)
+        st.download_button(
+            "Tải bảng trích xuất nhóm (.xlsx)",
+            xlsx_bytes,
+            file_name="extraction-workbook.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key=f"dl_xlsx_scr09_{project_id}_{revision}",
+            on_click="ignore",
+        )
+    except ValueError:
+        pass
     upload = st.file_uploader("Nhập gói đóng góp", type=["json"])
     if st.button("Nhập gói", disabled=upload is None):
         try:
@@ -680,6 +1315,22 @@ def contribution_panel(db, project_id, revision):
             st.rerun()
         except ValueError as exc:
             st.error(str(exc))
+    with st.expander("Nhập bảng trích xuất nhóm (.xlsx)", expanded=False):
+        xlsx_member = st.text_input("Tên thành viên nộp bảng (.xlsx)", key=f"xlsx_member_{project_id}_{revision}")
+        xlsx_upload = st.file_uploader(
+            "Chọn file bảng trích xuất (.xlsx)",
+            type=["xlsx"],
+            key=f"xlsx_upload_{project_id}_{revision}",
+        )
+        if st.button("Nhập bảng trích xuất (.xlsx)", disabled=xlsx_upload is None, key=f"xlsx_import_btn_{project_id}_{revision}"):
+            try:
+                contribution_id = import_extraction_workbook(
+                    db, project_id, revision, xlsx_upload.getvalue(), xlsx_member
+                )
+                render_note(f"Đã đưa bảng trích xuất vào hàng chờ duyệt ({contribution_id}).", tone="success")
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
     contributions = db.connection.execute(
         "SELECT id,member,created_at FROM contributions WHERE project_id=? AND protocol_id=? ORDER BY rowid DESC",
         (project_id, revision),
@@ -740,16 +1391,97 @@ def synthesis_panel(db, project_id, revision):
     notice = st.session_state.get(notice_key)
     if notice:
         render_note(notice, tone="success")
+    snapshots = db.connection.execute(
+        "SELECT id,created_at FROM snapshots WHERE project_id=? AND protocol_id=? ORDER BY rowid DESC",
+        (project_id, revision),
+    ).fetchall()
+    snapshot_id = None
+    if snapshots:
+        snapshot_ids = [row[0] for row in snapshots]
+        persisted_pin_key = f"synthesis_pinned_snapshot_{project_id}_{revision}"
+        widget_key = f"synthesis_snapshot_widget_{project_id}_{revision}"
+        pending_pin_key = f"{widget_key}_pending"
+        pending_pin = st.session_state.pop(pending_pin_key, None)
+        if pending_pin in snapshot_ids:
+            st.session_state[persisted_pin_key] = pending_pin
+            st.session_state[widget_key] = pending_pin
+        elif st.session_state.get(persisted_pin_key) not in snapshot_ids:
+            st.session_state[persisted_pin_key] = snapshot_ids[0]
+        if st.session_state.get(widget_key) not in snapshot_ids:
+            st.session_state[widget_key] = st.session_state[persisted_pin_key]
+        snapshot_id = st.selectbox(
+            "Snapshot dùng tổng hợp",
+            snapshot_ids,
+            format_func=lambda key: next(row[1] for row in snapshots if row[0] == key),
+            key=widget_key,
+        )
+        st.session_state[persisted_pin_key] = snapshot_id
+        try:
+            delta = living_review_delta(db, project_id, revision, snapshot_id)
+            if delta["has_updates"]:
+                render_note(
+                    f"Living Review: Có cập nhật mới sau snapshot đang ghim "
+                    f"({delta['new_papers']} bài mới, {delta['new_v1_decisions']} quyết định V1, "
+                    f"{delta['new_v2_decisions']} quyết định V2, {delta['new_documents']} tài liệu PDF). "
+                    f"Tổng hợp vẫn giữ nguyên snapshot {snapshot_id}.",
+                    tone="warning",
+                )
+        except ValueError as exc:
+            st.error(str(exc))
+        if snapshot_id != snapshot_ids[0]:
+            if st.button("Chuyển sang snapshot mới nhất", key=f"btn_unpin_latest_{project_id}_{revision}"):
+                st.session_state[persisted_pin_key] = snapshot_ids[0]
+                st.session_state[pending_pin_key] = snapshot_ids[0]
+                st.rerun()
+
+        snap_content = get_snapshot(db, snapshot_id)["content"]
+        base_meta_inputs = extract_verified_meta_inputs(snap_content)
+        with st.expander("Phân tích gộp định lượng (Meta-Analysis)", expanded=len(base_meta_inputs) >= 2):
+            if len(base_meta_inputs) < 2:
+                render_note(
+                    "Cần ít nhất 2 nghiên cứu có kết quả số định lượng đã xác minh (numeric_result_verified) để chạy Meta-Analysis.",
+                    tone="info",
+                )
+            else:
+                detected_measures = {item.get("measure") for item in base_meta_inputs if item.get("measure")}
+                default_measure = next(iter(detected_measures)) if len(detected_measures) == 1 else "MD"
+                if default_measure not in ("MD", "SMD", "OR", "RR"):
+                    default_measure = "MD"
+                m_cols = st.columns(2)
+                meta_measure = m_cols[0].selectbox(
+                    "Thước đo hiệu ứng",
+                    ["MD", "SMD", "OR", "RR"],
+                    index=["MD", "SMD", "OR", "RR"].index(default_measure),
+                    key=f"meta_measure_{project_id}_{revision}_{snapshot_id}",
+                )
+                meta_model = m_cols[1].selectbox(
+                    "Mô hình Meta-Analysis",
+                    ["random", "fixed"],
+                    format_func=lambda v: "Random-Effects (DL)" if v == "random" else "Fixed-Effect (IV)",
+                    key=f"meta_model_{project_id}_{revision}_{snapshot_id}",
+                )
+                measured_inputs = extract_verified_meta_inputs(snap_content, field_map={"measure": meta_measure})
+                if len(measured_inputs) < 2:
+                    st.error("Không đủ 2 nghiên cứu hợp lệ cho thước đo hiệu ứng đã chọn.")
+                else:
+                    try:
+                        analysis = run_meta_analysis(measured_inputs, measure=meta_measure, model=meta_model)
+                        stat_cols = st.columns(4)
+                        stat_cols[0].metric("Pooled", f"{analysis['pooled_effect']:.3f}")
+                        stat_cols[1].metric("95% CI", f"[{analysis['ci_low']:.3f}, {analysis['ci_high']:.3f}]")
+                        stat_cols[2].metric("I²", f"{analysis['i2']:.1f}%")
+                        stat_cols[3].metric("p-value", f"{analysis['p_value']:.4f}")
+                        forest_svg = render_forest_svg(analysis)
+                        funnel_svg = render_funnel_svg(analysis)
+                        st.image(forest_svg, caption="Forest Plot")
+                        st.image(funnel_svg, caption="Funnel Plot")
+                    except ValueError as exc:
+                        st.error(str(exc))
+
     with st.expander("Gợi ý tổng hợp và truy vấn phản chứng", expanded=bool(notice),
                      key=f"synthesis_ai_{project_id}_{revision}"):
-        snapshots = db.connection.execute(
-            "SELECT id,created_at FROM snapshots WHERE project_id=? AND protocol_id=? ORDER BY rowid DESC",
-            (project_id, revision),
-        ).fetchall()
         model = st.text_input("Model tổng hợp", value="qwen3.5:4b")
-        if snapshots:
-            snapshot_id = st.selectbox("Snapshot dùng tổng hợp", [row[0] for row in snapshots],
-                format_func=lambda key: next(row[1] for row in snapshots if row[0] == key))
+        if snapshot_id:
             with st.expander("Quan hệ bằng chứng và câu trả lời AI", expanded=bool(notice),
                              key=f"grounded_ai_{project_id}_{revision}"):
                 from slr_engine.ai.evidence_graph import queue_edge_proposals, review_edge, revise_edge, set_graph_paused
@@ -844,11 +1576,29 @@ def synthesis_panel(db, project_id, revision):
                     )
                     rag_result = json.loads(next(row[2] for row in rag_runs if row[0] == chosen_trace))
                     st.json(rag_result)
+                    distillations = rag_result.get("distillations")
+                    if isinstance(distillations, dict) and distillations:
+                        st.subheader("Chưng cất bằng chứng (RCS)")
+                        for pid, item in distillations.items():
+                            if not isinstance(item, dict):
+                                continue
+                            score = item.get("score", 0)
+                            fact = str(item.get("fact") or "")
+                            d_quote = str(item.get("quote") or "")
+                            st.text(f"Đoạn {pid} · Điểm: {score}/3 — {fact}")
+                            if d_quote:
+                                st.text("> " + d_quote)
                     for index, claim in enumerate(rag_result.get("claims", [])):
                         st.text(claim["text"])
                         for citation_index, citation in enumerate(claim["citations"]):
                             from slr_engine.ai.retrieval import read_passage
                             passage = read_passage(db, project_id, citation["passage_id"])
+                            retraction_row = db.connection.execute(
+                                "SELECT retraction_status, retraction_source FROM papers WHERE id=?",
+                                (passage["paper_id"],),
+                            ).fetchone()
+                            if retraction_row and retraction_row[0] == "retracted":
+                                st.html(retracted_badge_html(retraction_row[1], label=passage["paper_id"]))
                             st.caption(f"Bài {passage['paper_id']} · trang {passage['page']}")
                             st.text("> " + citation["quote"])
                             original = db.connection.execute(

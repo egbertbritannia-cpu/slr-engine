@@ -1,0 +1,9 @@
+erDiagram
+  PROJECT ||--o{ LEVEL : "has_many"
+  PROJECT ||--o{ REFERENCE : "has_many"
+  PROJECT ||--o{ DATARAMA_REPORT : "has_many"
+  LEVEL ||--o{ LEVEL_FORM : "has_many"
+  LEVEL_FORM ||--o{ LEVEL_FORM : "parent_form_id"
+  LEVEL_FORM ||--o{ QUESTION : "has_many"
+  LEVEL_FORM ||--o{ RESPONSE_SET : "has_many"
+  REFERENCE ||--o{ RESPONSE_SET : "has_many"

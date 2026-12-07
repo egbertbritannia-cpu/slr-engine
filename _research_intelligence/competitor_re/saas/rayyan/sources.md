@@ -1,0 +1,19 @@
+# Sources: Rayyan
+
+| ID | Type | Title / Surface | URL | Accessed | Notes |
+|---|---|---|---|---|---|
+| SRC-001 | official-pricing | Rayyan Pricing & Plan Tiers | https://www.rayyan.ai/pricing | 2026-12-06 | Free, Essential ($4.99/mo annual), Advanced ($8.33/mo annual), Business/Academic ($41.67/license/mo, min 5), Enterprise (Custom) |
+| SRC-002 | official-legal | Rayyan Terms of Service (rev. 2025-02-06) | https://www.rayyan.ai/endpoints/terms | 2026-12-06 | Rayyan Systems, Inc., arbitration clause (Sec 8), GDPR DPA, no decompile/reverse-engineer clause |
+| SRC-003 | official-product | Rayyan ResearchPilot AI Feature Page | https://www.rayyan.ai/researchpilot | 2026-12-06 | 5 AI modes: AI Reviewer, AI Analyzer, Chat with Your Data (0-1 relevance), Auto Extraction, Help Center Mode |
+| SRC-004 | official-product | Rayyan Risk of Bias (RoB) Feature Page | https://www.rayyan.ai/risk-of-bias | 2026-12-06 | ROB2, ROBINS-I, QUADAS-2, NOS, JBI, AMSTAR 2, custom frameworks, blinding & side-by-side adjudication |
+| SRC-005 | official-sdk | Rayyan Official Python SDK (`rayyansys/rayyan-python-sdk`) | https://github.com/rayyansys/rayyan-python-sdk | 2026-12-06 | Public GitHub repo documenting `/api/v1/reviews/*`, `SEARCH /results`, S3 upload flow, `customize`, `ai_screeners`, `stages`, `exports` |
+| SRC-006 | official-api | Rayyan API Docs (`rayyansys/rayyan-api-docs`) | https://github.com/rayyansys/rayyan-api-docs | 2026-12-06 | Public Insomnia REST specification repo for Rayyan API v1 |
+| SRC-007 | github-issues | `rayyanR` Issue #12: Refresh Token Auth | https://github.com/befriendabacterium/rayyanR/issues/12 | 2026-12-06 | Community R package issue documenting OAuth token expiry & refresh endpoint behavior |
+| SRC-008 | github-issues | `rayyanR` Issue #15: Archived Reviews Handling | https://github.com/befriendabacterium/rayyanR/issues/15 | 2026-12-06 | Community R package issue documenting 409 / archived review state edge cases |
+| SRC-009 | peer-reviewed | Harrison et al. (2020) Tool Usability Evaluation | https://pmc.ncbi.nlm.nih.gov/articles/PMC6958795/ | 2026-12-06 | Systematic review software evaluation; praises import/export simplicity, flags confusing left-hand facets & default keywords, poor help discoverability |
+| SRC-010 | peer-reviewed | 2026 JMLA Comparative Review of SLR Tools | https://pmc.ncbi.nlm.nih.gov/articles/PMC12947929/ | 2026-12-06 | Compares Rayyan, Covidence, DistillerSR, EPPI-Reviewer usability, AI screening, and cost trade-offs |
+| SRC-011 | peer-reviewed | 2025 JEP Automated Screening Tools Study | https://pmc.ncbi.nlm.nih.gov/articles/PMC12035789/ | 2026-12-06 | Evaluates Rayyan AI relevance rating workflow and recall performance |
+| SRC-012 | reddit | Reddit r/research: AI Tools for Systematic Review | https://www.reddit.com/r/research/comments/1r9e13r/ai_tools_for_systematic_review_and_metaanalysis/o6btk6h/ | 2026-12-06 | User complaint: "No assistance available whatsoever unless you buy the enterprise license. My paid license was only a manual tracking tool." |
+| SRC-013 | reddit | Reddit r/PhD: Free Systematic Review Tools | https://www.reddit.com/r/PhD/comments/1wxjzbp/does_anyone_know_any_free_systematic_review_tools/pduzyzo/ | 2026-12-06 | Free tier missing features for scoping review ("missing some features made that a little frustrating") |
+| SRC-014 | reddit | Reddit r/PhdProductivity: 1200 Abstracts Screening Burnout | https://www.reddit.com/r/PhdProductivity/comments/1rne43w/i_just_screened_1200_abstracts_for_a_systematic/ | 2026-12-06 | Highlights 40+ hours screening fatigue & need for fast keyboard triage and PRISMA tracking |
+| SRC-015 | reddit | Reddit r/PhdProductivity: Local-First Alternative Discussion | https://www.reddit.com/r/PhdProductivity/comments/1uhimgu/i_got_tired_of_expensive_cloud_subscriptions_for/ | 2026-12-06 | User demand for local SQLite offline execution and avoiding cloud subscription lock-in |

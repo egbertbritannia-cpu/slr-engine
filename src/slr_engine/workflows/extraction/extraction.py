@@ -15,6 +15,7 @@ from slr_engine.workflows.extraction.documents import latest_document
 from slr_engine.workflows.extraction.evidence import FIELDS, save_evidence
 from slr_engine.workflows.protocol import require_frozen
 from slr_engine.workflows.screening.screening import current_v2
+from slr_engine.workflows.search.usage_policies import is_ai_allowed_for_paper
 
 EXTRACTION_PROMPT = (
     "Extract only explicitly stated research evidence from this paper excerpt. "
@@ -30,6 +31,9 @@ CHUNK_SIZE = 3500
 def start_extraction(db, project_id: str, revision: str, paper_id: str, model: str) -> str:
     if require_frozen(db, revision)["project_id"] != project_id:
         raise ValueError("Protocol không thuộc dự án.")
+    allowed, _ = is_ai_allowed_for_paper(db, project_id, paper_id)
+    if not allowed:
+        raise ValueError("ISSN của bài bị hạn chế AI; cần thực hiện thủ công.")
     v2 = current_v2(db, paper_id, revision)
     document = latest_document(db, paper_id)
     if not v2 or v2["label"] != "INCLUDE" or not document or document["status"] != "parsed":
@@ -58,7 +62,7 @@ def process_evidence_page(db, payload: dict) -> dict:
     run_id, page, offset = payload["run_id"], int(payload["page"]), int(payload["offset"])
     task_key = f"{page}:{offset}"
     row = db.connection.execute("""
-        SELECT paper_id,document_id,document_sha256,model,model_digest,status,ollama_version,prompt_hash,protocol_id,basis_v2_id
+        SELECT paper_id,document_id,document_sha256,model,model_digest,status,ollama_version,prompt_hash,protocol_id,basis_v2_id,project_id
         FROM evidence_extraction_runs WHERE id=?
     """, (run_id,)).fetchone()
     if not row:
@@ -67,6 +71,9 @@ def process_evidence_page(db, payload: dict) -> dict:
         return {"status": "paused"}
     if db.connection.execute("SELECT 1 FROM evidence_page_results WHERE run_id=? AND task_key=?", (run_id, task_key)).fetchone():
         return {"status": "already_processed"}
+    allowed, _ = is_ai_allowed_for_paper(db, row[10], row[0])
+    if not allowed:
+        raise ValueError("ISSN của bài bị hạn chế AI; cần thực hiện thủ công.")
     document = latest_document(db, row[0])
     if not document or document["id"] != row[1] or document["sha256"] != row[2] or document["status"] != "parsed":
         raise ValueError("PDF đã thay đổi. Cần tạo lượt trích xuất mới.")
@@ -89,7 +96,7 @@ def process_evidence_page(db, payload: dict) -> dict:
     }, "required": ["field", "value", "quote", "metric", "unit", "dataset", "comparator", "condition"]}
     schema = {"type": "object", "properties": {"entries": {"type": "array", "items": entry_schema}}, "required": ["entries"]}
     response = httpx.post(ollama_base() + "/api/generate", json={
-        "model": row[3], "stream": False, "format": schema,
+        "model": row[3], "stream": False, "think": False, "format": schema,
         "options": {"temperature": 0},
         "prompt": EXTRACTION_PROMPT + "\n" + json.dumps({"page": page, "excerpt": text}, ensure_ascii=False),
     }, timeout=300)
@@ -118,9 +125,15 @@ def process_evidence_page(db, payload: dict) -> dict:
             if not isinstance(value, str) or not value.strip() or not isinstance(quote, str):
                 continue
             valid = bool(quote.strip()) and quote in text
-            db.connection.execute("INSERT INTO evidence_proposals VALUES (?,?,?,?,?,?,?,?,?,?)",
+            bbox_val = entry.get("bbox_json")
+            if bbox_val is None and entry.get("bbox") is not None:
+                bbox_val = json.dumps(entry["bbox"], ensure_ascii=False)
+            elif bbox_val is not None and not isinstance(bbox_val, str):
+                bbox_val = json.dumps(bbox_val, ensure_ascii=False)
+            db.connection.execute(
+                "INSERT INTO evidence_proposals (id,run_id,task_key,field,value,page,quote,status,details,created_at,bbox_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (str(uuid4()), run_id, task_key, entry["field"], value, page, quote,
-                 "needs_review" if valid else "invalid_quote", json.dumps(entry, ensure_ascii=False), now))
+                 "needs_review" if valid else "invalid_quote", json.dumps(entry, ensure_ascii=False), now, bbox_val))
         expected = db.connection.execute("SELECT task_keys FROM evidence_extraction_runs WHERE id=?", (run_id,)).fetchone()
         completed = db.connection.execute("SELECT COUNT(*) FROM evidence_page_results WHERE run_id=?", (run_id,)).fetchone()[0]
         if expected and completed == len(json.loads(expected[0])):
@@ -129,16 +142,48 @@ def process_evidence_page(db, payload: dict) -> dict:
 
 
 def approve_evidence_proposal(db, proposal_id: str, reviewer: str, *,
-                              numeric_result_verified: bool = False, specific_metric_verified: bool = False) -> str:
+                              numeric_result_verified: bool = False, specific_metric_verified: bool = False,
+                              bbox_json: str | None = None, study_id: str | None = None,
+                              parent_row_id: str | None = None, arm_label: str | None = None,
+                              timepoint_label: str | None = None, repeat_index: int | None = None) -> str:
     row = db.connection.execute("""
-        SELECT r.project_id,r.protocol_id,r.paper_id,r.document_id,p.field,p.value,p.page,p.quote,p.status
+        SELECT r.project_id,r.protocol_id,r.paper_id,r.document_id,p.field,p.value,p.page,p.quote,p.status,p.bbox_json
         FROM evidence_proposals p JOIN evidence_extraction_runs r ON r.id=p.run_id WHERE p.id=?
     """, (proposal_id,)).fetchone()
     if not row or row[8] != "needs_review":
         raise ValueError("Đề xuất không có đoạn dẫn hợp lệ.")
+    effective_bbox = bbox_json if bbox_json is not None else row[9]
     return save_evidence(db, row[0], row[1], row[2], row[4], row[5], row[3], row[6], row[7], reviewer,
                          numeric_result_verified=numeric_result_verified, specific_metric_verified=specific_metric_verified,
-                         proposal_id=proposal_id)
+                         proposal_id=proposal_id, bbox_json=effective_bbox, study_id=study_id,
+                         parent_row_id=parent_row_id, arm_label=arm_label,
+                         timepoint_label=timepoint_label, repeat_index=repeat_index)
+
+
+def field_acceptance_telemetry(db, project_id: str, revision: str) -> list[dict]:
+    rows = db.connection.execute("""
+        SELECT p.field,
+               COUNT(*),
+               COALESCE(SUM(CASE WHEN p.status='needs_review' THEN 1 ELSE 0 END), 0),
+               COALESCE(SUM(CASE WHEN p.status='invalid_quote' THEN 1 ELSE 0 END), 0),
+               COALESCE(SUM(CASE WHEN p.status='approved' THEN 1 ELSE 0 END), 0)
+        FROM evidence_proposals p
+        JOIN evidence_extraction_runs r ON r.id=p.run_id
+        WHERE r.project_id=? AND r.protocol_id=?
+        GROUP BY p.field
+        ORDER BY p.field
+    """, (project_id, revision)).fetchall()
+    return [
+        {
+            "field": field,
+            "total_proposals": int(total),
+            "needs_review": int(needs_review),
+            "invalid_quote": int(invalid_quote),
+            "approved": int(approved),
+            "acceptance_rate": (approved / total) if total else 0.0,
+        }
+        for field, total, needs_review, invalid_quote, approved in rows
+    ]
 
 
 def set_extraction_paused(db, run_id: str, paused: bool) -> None:

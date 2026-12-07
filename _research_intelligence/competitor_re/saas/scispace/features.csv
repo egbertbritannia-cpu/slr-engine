@@ -1,0 +1,25 @@
+feature,area,priority,original,clone,notes
+280M+ paper semantic literature search,Search & Corpus,must,yes,partial,source_adapters.py searches OpenAlex + Semantic Scholar; lacks 280M unified semantic vector index
+Literature Review Matrix (multi-column extraction grid),Literature Review,must,yes,partial,SCR-07 + extraction.py extract tabular columns with verbatim substring check; lacks dynamic discovery grid
+Guided SLR workflow (PICO framing + PRISMA diagram),Systematic Review,must,yes,partial,SCR-01/SCR-09/SCR-13 implement protocol locks & PRISMA accounting; lacks visual PRISMA flowchart export
+Multi-database query mapping (Scholar/PubMed/arXiv),Search & Query,should,yes,partial,boolean_ast.py parses Boolean queries; lacks Scholar/PubMed/arXiv syntax translators
+Dual screening & Risk-of-Bias assessment in SLR Agent,Screening & RoB,must,yes,partial,SCR-04/SCR-05 + rubric.py + crosscheck.py support screening & 4-item rubric; lacks RoB 2/ROBINS-I checklists
+PDF Copilot chat + text highlight Q&A,PDF Reading,should,yes,partial,documents.py + rag.py allow grounded Q&A on local PDFs; lacks interactive side-by-side PDF chat pane
+Math equation + algorithm + table bounding-box snipping,PDF Reading,should,yes,no,documents.py extracts raw text via PyMuPDF only; lacks visual bounding-box VLM snipping
+Personal PDF library & Knowledge Management folders,Library Management,must,yes,partial,SCR-05 manages local PDF corpus & full-text acquisition; lacks hosted Knowledge Management folders
+Multi-tier AI model routing (Lite/Pro/Expert/Max Thinking),AI Models,could,yes,no,Uses single configurable local Ollama model (qwen3.5:4b) without paid tiered frontier routing
+Deep Research & Biomedical Research Agents,Agents,could,yes,partial,rag.py runs local GraphRAG & evidence graph synthesis; lacks autonomous biomedical web agent
+Parallel Agent chat execution (8 Advanced / 16 Max),Agents,could,yes,no,core/worker.py runs local queued jobs sequentially on desktop hardware
+Citation-verified reports (Advanced+ tier),Synthesis,must,yes,yes,evidence.py + snapshot.py enforce normalized verbatim substring & snapshot locks on all claims ($0)
+AI Writer with repository citations,Writing,could,yes,skip,Out of scope: slr-engine is an SLR evidence synthesis workbench rather than an essay writer
+MS Word Track Changes Agent add-in (Advanced+),Writing,could,yes,skip,Out of scope: desktop Streamlit UI does not integrate into MS Word Track Changes
+Slides + Figures + Academic Poster generator (Advanced+),Visual Outputs,could,yes,skip,Out of scope: not part of PRISMA systematic review synthesis
+Peer Review Support Agent (Advanced+),Review Tools,could,yes,no,No automated peer-review critique generator (synthesis.py generates SLR gap/claim matrices)
+PDF-to-mindmap visual synthesis,Visual Outputs,could,yes,partial,evidence_graph.py + SCR-10 construct evidence graphs; lacks general PDF-to-mindmap generator
+AI Detector + Paraphraser + Humanizer suite,Integrity & Writing,could,yes,skip,Out of scope: paraphrasing/humanizer/detector conflicts with scientific SLR integrity
+Tabular & reference export (CSV/BibTeX/RIS),Export,must,yes,partial,exporting.py exports deterministic CSV/JSON/PRISMA bundles (SCR-13) without token fees or export failures; lacks RIS/BibTeX export
+Team shared workspaces + notes + Enterprise SSO/SCIM,Collaboration,could,yes,skip,Out of scope: slr-engine is single-user local-first Windows desktop software
+Early Access Developer API (Search/Task/Knowledge),Developer Platform,could,yes,no,No external SaaS HTTP API (intentional local-first desktop boundary)
+Credit pool billing + 24h/<300-credit refund gate + auto-renewal,Billing & Quotas,must,yes,skip,Intentionally avoided: local Ollama runs at $0 token cost with zero credit exhaustion or renewal traps
+Canonical SHA-256 protocol & snapshot locks + zero-cost local Ollama,Governance & Privacy,must,no,yes,Unique slr-engine invariant (protocol.py + snapshot.py + core/ollama.py)
+Human-gated verbatim provenance enforcement,Evidence Integrity,must,no,yes,Unique slr-engine invariant preventing fabricated stats via normalized substring checks (evidence.py)

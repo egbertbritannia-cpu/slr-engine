@@ -1,5 +1,6 @@
 """Explicitly invoked live Ollama check on synthetic evidence."""
 
+import os
 import pytest
 
 from slr_engine.ai import evidence_graph, rag, retrieval
@@ -13,7 +14,7 @@ from tests.integration.test_acceptance_core import study, included_paper, QUOTE
 def test_real_models_index_and_ground_answer(study, monkeypatch):
     db, project, revision, _ = study
     monkeypatch.delenv("SLR_OFFLINE_TEST", raising=False)
-    monkeypatch.setenv("SLR_OLLAMA_BASE_URL", "http://127.0.0.1:11435")
+    monkeypatch.setenv("SLR_OLLAMA_BASE_URL", os.environ.get("SLR_OLLAMA_BASE_URL", "http://127.0.0.1:11434"))
     paper, document = included_paper(study)
     evidence = save_evidence(db, project, revision, paper, "Metric", "Recall",
                              document, 1, QUOTE, "researcher")

@@ -141,9 +141,21 @@
   "schema": [
     [
       "index",
+      "ai_distillations_lookup",
+      "ai_passage_distillations",
+      "CREATE INDEX ai_distillations_lookup\n            ON ai_passage_distillations(project_id, question, model_digest, prompt_hash)"
+    ],
+    [
+      "index",
       "documents_paper_lookup",
       "documents",
       "CREATE INDEX documents_paper_lookup ON documents(paper_id)"
+    ],
+    [
+      "index",
+      "evidence_study_lookup",
+      "evidence_values",
+      "CREATE INDEX evidence_study_lookup\n            ON evidence_values(study_id, protocol_id, field)"
     ],
     [
       "index",
@@ -269,6 +281,18 @@
       "index",
       "sqlite_autoindex_ai_invalid_outputs_1",
       "ai_invalid_outputs",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_passage_distillations_1",
+      "ai_passage_distillations",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_ai_passage_distillations_2",
+      "ai_passage_distillations",
       null
     ],
     [
@@ -693,8 +717,32 @@
     ],
     [
       "index",
+      "sqlite_autoindex_source_usage_policies_1",
+      "source_usage_policies",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_source_usage_policies_2",
+      "source_usage_policies",
+      null
+    ],
+    [
+      "index",
       "sqlite_autoindex_stage_reviews_1",
       "stage_reviews",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_studies_1",
+      "studies",
+      null
+    ],
+    [
+      "index",
+      "sqlite_autoindex_study_papers_1",
+      "study_papers",
       null
     ],
     [
@@ -732,6 +780,12 @@
       "stage_reviews_lookup",
       "stage_reviews",
       "CREATE INDEX stage_reviews_lookup\n            ON stage_reviews(project_id,protocol_id,stage)"
+    ],
+    [
+      "index",
+      "studies_project_protocol",
+      "studies",
+      "CREATE INDEX studies_project_protocol\n            ON studies(project_id, protocol_id)"
     ],
     [
       "table",
@@ -804,6 +858,12 @@
       "ai_invalid_outputs",
       "ai_invalid_outputs",
       "CREATE TABLE ai_invalid_outputs (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), kind TEXT NOT NULL,\n            run_id TEXT NOT NULL, task_key TEXT NOT NULL, raw_output TEXT NOT NULL,\n            error TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "ai_passage_distillations",
+      "ai_passage_distillations",
+      "CREATE TABLE ai_passage_distillations (\n            id TEXT PRIMARY KEY,\n            project_id TEXT NOT NULL REFERENCES projects(id),\n            question TEXT NOT NULL,\n            passage_id TEXT NOT NULL REFERENCES ai_passages(id),\n            model_digest TEXT NOT NULL,\n            prompt_hash TEXT NOT NULL,\n            score INTEGER NOT NULL,\n            fact TEXT NOT NULL,\n            quote TEXT NOT NULL,\n            created_at TEXT NOT NULL,\n            UNIQUE(project_id, question, passage_id, model_digest, prompt_hash)\n        )"
     ],
     [
       "table",
@@ -923,7 +983,7 @@
       "table",
       "dedup_candidates",
       "dedup_candidates",
-      "CREATE TABLE dedup_candidates (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            paper_a TEXT NOT NULL REFERENCES papers(id), paper_b TEXT NOT NULL REFERENCES papers(id),\n            reason TEXT NOT NULL, status TEXT NOT NULL, resolved_by TEXT, resolution TEXT,\n            created_at TEXT NOT NULL, resolved_at TEXT, UNIQUE(paper_a, paper_b)\n        )"
+      "CREATE TABLE dedup_candidates (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            paper_a TEXT NOT NULL REFERENCES papers(id), paper_b TEXT NOT NULL REFERENCES papers(id),\n            reason TEXT NOT NULL, status TEXT NOT NULL, resolved_by TEXT, resolution TEXT,\n            created_at TEXT NOT NULL, resolved_at TEXT, confidence_score REAL, confidence_tier TEXT, UNIQUE(paper_a, paper_b)\n        )"
     ],
     [
       "table",
@@ -971,7 +1031,7 @@
       "table",
       "evidence_proposals",
       "evidence_proposals",
-      "CREATE TABLE evidence_proposals (\n            id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES evidence_extraction_runs(id),\n            task_key TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL,\n            page INTEGER NOT NULL, quote TEXT NOT NULL, status TEXT NOT NULL,\n            details TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+      "CREATE TABLE evidence_proposals (\n            id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES evidence_extraction_runs(id),\n            task_key TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL,\n            page INTEGER NOT NULL, quote TEXT NOT NULL, status TEXT NOT NULL,\n            details TEXT NOT NULL, created_at TEXT NOT NULL\n        , bbox_json TEXT)"
     ],
     [
       "table",
@@ -983,7 +1043,7 @@
       "table",
       "evidence_values",
       "evidence_values",
-      "CREATE TABLE evidence_values (\n            id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            field TEXT NOT NULL, value TEXT NOT NULL, document_id TEXT REFERENCES documents(id),\n            page INTEGER, quote TEXT NOT NULL, reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        , numeric_result_verified INTEGER NOT NULL DEFAULT 0, specific_metric_verified INTEGER NOT NULL DEFAULT 0, proposal_id TEXT REFERENCES evidence_proposals(id))"
+      "CREATE TABLE evidence_values (\n            id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            field TEXT NOT NULL, value TEXT NOT NULL, document_id TEXT REFERENCES documents(id),\n            page INTEGER, quote TEXT NOT NULL, reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        , numeric_result_verified INTEGER NOT NULL DEFAULT 0, specific_metric_verified INTEGER NOT NULL DEFAULT 0, proposal_id TEXT REFERENCES evidence_proposals(id), bbox_json TEXT, study_id TEXT REFERENCES studies(id), parent_row_id TEXT REFERENCES evidence_values(id), arm_label TEXT, timepoint_label TEXT, repeat_index INTEGER)"
     ],
     [
       "table",
@@ -1025,7 +1085,7 @@
       "table",
       "papers",
       "papers",
-      "CREATE TABLE papers (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            title TEXT NOT NULL, abstract TEXT, doi TEXT, year TEXT,\n            authors TEXT, metadata TEXT NOT NULL\n        )"
+      "CREATE TABLE papers (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            title TEXT NOT NULL, abstract TEXT, doi TEXT, year TEXT,\n            authors TEXT, metadata TEXT NOT NULL\n        , retraction_status TEXT NOT NULL DEFAULT 'unknown', retraction_source TEXT)"
     ],
     [
       "table",
@@ -1073,7 +1133,7 @@
       "table",
       "rubric_assessments",
       "rubric_assessments",
-      "CREATE TABLE rubric_assessments (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), paper_id TEXT NOT NULL REFERENCES papers(id),\n            evidence_id TEXT NOT NULL REFERENCES evidence_values(id), answers TEXT NOT NULL,\n            reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+      "CREATE TABLE rubric_assessments (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id), paper_id TEXT NOT NULL REFERENCES papers(id),\n            evidence_id TEXT NOT NULL REFERENCES evidence_values(id), answers TEXT NOT NULL,\n            reviewer TEXT NOT NULL, created_at TEXT NOT NULL\n        , framework TEXT NOT NULL DEFAULT 'SWT302_4ITEM', domain_judgments TEXT)"
     ],
     [
       "table",
@@ -1173,9 +1233,27 @@
     ],
     [
       "table",
+      "source_usage_policies",
+      "source_usage_policies",
+      "CREATE TABLE source_usage_policies (\n            id TEXT PRIMARY KEY,\n            project_id TEXT NOT NULL REFERENCES projects(id),\n            issn TEXT NOT NULL,\n            publisher TEXT,\n            ai_allowed INTEGER NOT NULL DEFAULT 1,\n            note TEXT NOT NULL DEFAULT '',\n            reviewer TEXT NOT NULL,\n            created_at TEXT NOT NULL,\n            UNIQUE(project_id, issn)\n        )"
+    ],
+    [
+      "table",
       "stage_reviews",
       "stage_reviews",
       "CREATE TABLE stage_reviews (\n            id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            stage TEXT NOT NULL, status TEXT NOT NULL, actor TEXT NOT NULL,\n            note TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "studies",
+      "studies",
+      "CREATE TABLE studies (\n            id TEXT PRIMARY KEY,\n            project_id TEXT NOT NULL REFERENCES projects(id),\n            protocol_id TEXT NOT NULL REFERENCES protocol_versions(id),\n            label TEXT NOT NULL,\n            created_at TEXT NOT NULL\n        )"
+    ],
+    [
+      "table",
+      "study_papers",
+      "study_papers",
+      "CREATE TABLE study_papers (\n            study_id TEXT NOT NULL REFERENCES studies(id),\n            paper_id TEXT NOT NULL REFERENCES papers(id),\n            role TEXT NOT NULL DEFAULT 'primary',\n            created_at TEXT NOT NULL,\n            PRIMARY KEY(study_id, paper_id)\n        )"
     ],
     [
       "table",

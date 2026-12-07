@@ -10,6 +10,7 @@ CATEGORIES = {
     "language": "Ngôn ngữ và giới hạn tìm kiếm",
     "publication_bias": "Thiên lệch công bố và loại tài liệu",
     "access": "Hạn chế truy xuất toàn văn",
+    "retraction_override": "Xác nhận xử lý bài bị rút (retracted)",
     "other": "Hạn chế khác",
 }
 

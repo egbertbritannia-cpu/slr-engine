@@ -22,8 +22,8 @@ def available_port():
 class TestApp:
     def __init__(self, data_dir, port, env):
         self.data_dir = Path(data_dir).resolve()
-        temp_root = Path(tempfile.gettempdir()).resolve()
-        if not self.data_dir.is_relative_to(temp_root) or not (self.data_dir / ".slr-test-isolated").is_file():
+        allowed_roots = (Path(tempfile.gettempdir()).resolve(), (ROOT / "tmp").resolve())
+        if not any(self.data_dir.is_relative_to(r) for r in allowed_roots) or not (self.data_dir / ".slr-test-isolated").is_file():
             raise ValueError("Test data must be a marked directory under the system temporary directory.")
         self.port = port
         self.env = os.environ.copy()

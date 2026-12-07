@@ -2,8 +2,9 @@
 
 import hashlib
 import json
+import math
+import re
 from datetime import datetime, timezone
-from itertools import combinations
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import httpx
@@ -104,6 +105,57 @@ def _eligible(db, snapshot_id: str, *, include_overlaps: bool = False):
     return project, revision, passages
 
 
+def _candidate_pairs(db, project_id: str, passages: list[tuple[str, str, str]], *,
+                     max_neighbors: int = 8) -> list[tuple[tuple[str, str, str], tuple[str, str, str]]]:
+    if len(passages) < 2:
+        return []
+    paper_of = dict(db.connection.execute(
+        "SELECT id,paper_id FROM ai_passages WHERE project_id=?", (project_id,)
+    ).fetchall())
+    vectors: dict[str, list[float]] = {}
+    for pid, encoded in db.connection.execute(
+        """SELECT v.passage_id,v.vector FROM ai_embedding_versions v
+           JOIN ai_passages p ON p.id=v.passage_id WHERE p.project_id=?""",
+        (project_id,),
+    ).fetchall():
+        try:
+            vec = [float(x) for x in json.loads(encoded)]
+            if vec:
+                vectors[pid] = vec
+        except (TypeError, ValueError):
+            continue
+    norms = {pid: math.sqrt(sum(x * x for x in vec)) for pid, vec in vectors.items()}
+    tokens = [set(re.findall(r"\w+", item[2].casefold(), flags=re.UNICODE)) for item in passages]
+
+    def similarity(i: int, j: int) -> float:
+        p1, p2 = passages[i][1], passages[j][1]
+        v1, v2 = vectors.get(p1), vectors.get(p2)
+        if v1 is not None and v2 is not None and len(v1) == len(v2):
+            denom = norms[p1] * norms[p2]
+            return sum(a * b for a, b in zip(v1, v2)) / denom if denom else 0.0
+        t1, t2 = tokens[i], tokens[j]
+        union = len(t1 | t2)
+        return len(t1 & t2) / union if union else 0.0
+
+    distinct_papers = {paper_of.get(item[1]) for item in passages if paper_of.get(item[1])}
+    cross_paper_only = len(distinct_papers) > 1
+    chosen: set[tuple[int, int]] = set()
+    for i in range(len(passages)):
+        pi = paper_of.get(passages[i][1])
+        scored = []
+        for j in range(len(passages)):
+            if i == j or passages[i][1] == passages[j][1]:
+                continue
+            pj = paper_of.get(passages[j][1])
+            if cross_paper_only and pi and pj and pi == pj:
+                continue
+            scored.append((similarity(i, j), j))
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        for _, j in scored[:max_neighbors]:
+            chosen.add((min(i, j), max(i, j)))
+    return [(passages[i], passages[j]) for i, j in sorted(chosen)]
+
+
 def propose_edges(db, snapshot_id: str, model: str) -> list[str]:
     project, revision, passages = _eligible(db, snapshot_id)
     digest = model_identity(model)
@@ -111,10 +163,10 @@ def propose_edges(db, snapshot_id: str, model: str) -> list[str]:
         raise ValueError("Không xác định được phiên bản mô hình.")
     runtime = ollama_version()
     created = []
-    for left, right in combinations(passages, 2):
+    for left, right in _candidate_pairs(db, project, passages):
         prompt = GRAPH_PROMPT + json.dumps([left[2], right[2]], ensure_ascii=False)
         response = httpx.post(ollama_base() + "/api/generate", json={
-            "model": model, "stream": False, "options": {"temperature": 0},
+            "model": model, "stream": False, "think": False, "options": {"temperature": 0},
             "format": {"type": "object", "properties": {
                 "relation": {"type": "string", "enum": ["supports", "contradicts", "same_method", "none"]},
                 "explanation": {"type": "string"}}, "required": ["relation", "explanation"]},
@@ -156,7 +208,7 @@ def queue_edge_proposals(db, snapshot_id: str, model: str) -> int:
         raise ValueError("Không xác định được phiên bản mô hình.")
     runtime = ollama_version()
     payloads = []
-    for left, right in combinations(passages, 2):
+    for left, right in _candidate_pairs(db, project, passages):
         payloads.append({"project_id": project, "revision": revision, "snapshot_id": snapshot_id,
                          "left": left[0], "right": right[0], "model": model, "digest": digest,
                          "runtime": runtime, "prompt_hash": GRAPH_PROMPT_HASH})
@@ -216,7 +268,7 @@ def process_graph_pair(db, payload: dict) -> dict:
         entries[evidence_id] = matched
     left, right = entries[payload["left"]], entries[payload["right"]]
     response = httpx.post(ollama_base() + "/api/generate", json={
-        "model": payload["model"], "stream": False, "options": {"temperature": 0},
+        "model": payload["model"], "stream": False, "think": False, "options": {"temperature": 0},
         "format": {"type": "object", "properties": {
             "relation": {"type": "string", "enum": ["supports", "contradicts", "same_method", "none"]},
             "explanation": {"type": "string"}}, "required": ["relation", "explanation"]},

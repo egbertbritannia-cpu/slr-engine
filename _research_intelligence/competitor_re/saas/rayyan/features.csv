@@ -1,0 +1,23 @@
+feature,area,priority,original,clone,notes
+RIS BibTeX EndNote CSV import,Import,must,yes,partial,slr-engine discovery.py supports RIS/BibTeX/CSV and OpenAlex/S2; lacks EndNote ENW parser
+Automated duplicate detection & auto-resolver,Dedup,must,yes,partial,slr-engine discovery.py + dedup.py detect DOI/fuzzy>=94 duplicates; no one-click auto-resolve UI
+15+ screening workbench facets & search filters,Screening,should,yes,partial,slr-engine SCR-04 filters by status/source/AI score; lacks 15+ dynamic facets
+Include/Exclude keyword highlights in abstracts,Screening,should,yes,no,Rayyan highlights Include/Exclude keywords; slr-engine SCR-04 lacks keyword highlighting
+Programmable keyboard shortcuts for screening,Screening,should,yes,no,Rayyan Essential+ supports custom hotkeys; slr-engine SCR-04 uses buttons only
+Multi-select & bulk screening actions,Screening,should,yes,partial,slr-engine allows bulk AI acceptance; lacks manual multi-select bulk Include/Exclude toolbar
+Blinded screening toggle & reviewer isolation,Screening,must,yes,yes,slr-engine SCR-04 + crosscheck.py blind 20% packet + team_import.py enforce blind crosscheck
+Majority-rule multi-reviewer conflict resolution,Conflicts,should,yes,partial,slr-engine SCR-08 resolves 2-reviewer conflicts; lacks 3+ reviewer majority rule
+Review subset sampling for calibration,Sampling,could,yes,partial,slr-engine crosscheck.py draws deterministic 20% blind sample; no arbitrary N-sample manager
+Active learning relevance star ratings,AI Screening,should,yes,yes,slr-engine ai/active_learning.py TF-IDF + LogisticRegression prioritize_v1
+LLM AI Reviewer & Analyzer with reasoning,AI Screening,should,yes,yes,slr-engine ai/screening_v1 and screening_v2 output human-gated rationales in ai_* tables
+RAG Chat with Your Data (0-1 relevance),AI Screening,could,yes,yes,slr-engine ai/rag.py snapshot-locked GraphRAG Q&A with hybrid BM25+cosine retrieval
+Full-text PDF upload & inline viewer,Full Text,must,yes,no,Rayyan attaches PDFs via MyLibrary + viewer link; slr-engine SCR-05 shows extracted text only
+Multi-stage promotion & custom extraction forms,Extraction,must,yes,partial,slr-engine SCR-07 supports 10-col SWT302 or custom schema; lacks dynamic stage builder
+LLM Auto Extraction with verbatim PDF highlights,AI Extraction,should,yes,yes,slr-engine extraction.py process_evidence_page verifies verbatim quote substring
+Risk of Bias (ROB2 ROBINS-I NOS MMAT JBI AMSTAR2),Quality,must,yes,partial,slr-engine rubric.py has 4-item SWT302 Tin cay rubric; lacks ROB2/NOS/MMAT templates
+Graphical PRISMA 2020 flow diagram,Export,must,yes,partial,slr-engine quality.py computes exact PRISMA counts to JSON/MD; SCR-13 lacks graphical SVG/PNG diagram
+Export with granular decision/reason filters (CSV/RIS/Bib),Export,must,yes,yes,slr-engine exporting.py exports CSV/JSON/RIS/BibTeX + audit/screening-decisions.json
+Mobile iOS/Android offline screening app,Platform,could,yes,no,Rayyan offers native mobile app; slr-engine is Windows desktop Streamlit workbench
+Local-first offline SQLite & local Ollama LLM,Platform,must,no,yes,slr-engine runs offline on local SQLite + Ollama; Rayyan is cloud-only
+Cryptographic SHA-256 protocol & snapshot locks,Governance,must,no,yes,slr-engine protocol.py and snapshot.py prevent silent mid-review resets
+Enterprise OAuth2 API / SSO / Team Admin,Admin,could,yes,skip,Out of scope for local-first single-operator Windows workbench

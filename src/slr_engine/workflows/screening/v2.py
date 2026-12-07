@@ -15,6 +15,25 @@ from slr_engine.workflows.extraction.documents import latest_document
 from slr_engine.workflows.extraction.extraction import CHUNK_SIZE
 from slr_engine.workflows.protocol import require_frozen
 from slr_engine.workflows.screening.screening import latest_decision
+from slr_engine.workflows.search.usage_policies import is_ai_allowed_for_paper
+
+V2_CHUNK_OVERLAP = 250
+
+
+def _chunk_offsets(length: int, size: int = CHUNK_SIZE, overlap: int = V2_CHUNK_OVERLAP) -> list[int]:
+    if length <= 0:
+        return []
+    if length <= size:
+        return [0]
+    step = max(1, size - overlap)
+    offsets = []
+    pos = 0
+    while pos < length:
+        offsets.append(pos)
+        if pos + size >= length:
+            break
+        pos += step
+    return offsets
 
 
 def start_v2(db, project_id: str, revision: str, paper_id: str, model: str) -> str:
@@ -22,6 +41,9 @@ def start_v2(db, project_id: str, revision: str, paper_id: str, model: str) -> s
     if protocol["project_id"] != project_id:
         raise ValueError("Protocol không thuộc dự án.")
     rules_for(protocol)
+    allowed, _ = is_ai_allowed_for_paper(db, project_id, paper_id)
+    if not allowed:
+        raise ValueError("ISSN của bài bị hạn chế AI; cần thực hiện thủ công.")
     v1 = latest_decision(db, paper_id, revision, "V1")
     doc = latest_document(db, paper_id)
     if not v1 or v1["label"] not in ("INCLUDE", "Unsure") or not doc or doc["status"] != "parsed":
@@ -32,7 +54,7 @@ def start_v2(db, project_id: str, revision: str, paper_id: str, model: str) -> s
         raise ValueError("Không xác định được digest model.")
     tasks = [{"page": i, "offset": offset}
              for i, text in enumerate(doc["pages"], 1)
-             for offset in range(0, len(text), CHUNK_SIZE)
+             for offset in _chunk_offsets(len(text))
              if text[offset:offset + CHUNK_SIZE].strip()]
     if not tasks:
         raise ValueError("Không có văn bản toàn văn để đọc.")
@@ -58,6 +80,9 @@ def process_v2_page(db, payload: dict) -> dict:
         return {"status": "paused"}
     if db.connection.execute("SELECT 1 FROM v2_page_results WHERE run_id=? AND task_key=?", (run_id, key)).fetchone():
         return {"status": "already_processed"}
+    allowed, _ = is_ai_allowed_for_paper(db, run[0], run[2])
+    if not allowed:
+        raise ValueError("ISSN của bài bị hạn chế AI; cần thực hiện thủ công.")
     v1, doc = latest_decision(db, run[2], run[1], "V1"), latest_document(db, run[2])
     if not v1 or v1["id"] != run[4] or not doc or doc["id"] != run[3] or doc["status"] != "parsed":
         raise ValueError("V1 hoặc PDF đã thay đổi; cần tạo lượt V2 mới.")
@@ -70,7 +95,7 @@ def process_v2_page(db, payload: dict) -> dict:
     text = doc["pages"][page - 1][offset:offset + CHUNK_SIZE]
     branches, exclusions = rules_for(require_frozen(db, run[1]))
     response = httpx.post(ollama_base() + "/api/generate", json={
-        "model": run[5], "stream": False, "format": _schema(branches, exclusions),
+        "model": run[5], "stream": False, "think": False, "format": _schema(branches, exclusions),
         "options": {"temperature": 0},
         "prompt": PROMPT + "\n" + json.dumps(
             {"branches": branches, "exclusions": exclusions, "page": page, "excerpt": text},
@@ -121,6 +146,7 @@ def v2_summary(db, run_id: str) -> dict:
         return summary
     if len(findings) != total:
         return summary
+    has_invalid = any(finding.get("invalid_output", False) for finding in findings)
     branches, exclusions = rules_for(require_frozen(db, run[2]))
     combined = {"branches": {}, "exclusions": {}}
     for group, definitions in (("branches", branches), ("exclusions", exclusions)):
@@ -136,8 +162,11 @@ def v2_summary(db, run_id: str) -> dict:
                 else:
                     answers.append({**item, "page": finding["page"]})
             positive = next((item for item in answers if item.get("answer") == "YES"), None)
+            first_no = next((item for item in answers if item.get("answer") == "NO"), None)
             if positive:
                 combined[group][criterion_id] = positive
+            elif group == "exclusions" and not has_invalid and first_no:
+                combined[group][criterion_id] = first_no
             elif all(item.get("answer") == "NO" for item in answers):
                 combined[group][criterion_id] = answers[0]
             else:

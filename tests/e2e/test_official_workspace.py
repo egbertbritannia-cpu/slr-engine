@@ -108,6 +108,7 @@ def test_protocol_switch_hides_previous_prepared_download(page,two_projects):
     pick_project(page,'Dự án A')
     trigger=header(page).get_by_role('button',name='Protocol:',exact=False)
     trigger.click();header(page).get_by_role('menuitemradio',name='Dự án A RQ một',exact=False).click()
+    expect(trigger).to_contain_text('RQ một')
     page.get_by_role('navigation',name='Giai đoạn nghiên cứu').get_by_role('button',name='Xuất hồ sơ',exact=True).click()
     page.get_by_role('button',name='Tạo snapshot',exact=True).click()
     page.get_by_role('button',name='Chuẩn bị hồ sơ',exact=True).click()

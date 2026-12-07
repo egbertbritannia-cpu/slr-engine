@@ -1,0 +1,28 @@
+feature,area,priority,original,clone,notes
+Scheduled automatic API searches (PubMed/EuropePMC/CT.gov/DOAJ/MAUDE/OpenAlex),Living Search,must,yes,partial,source_adapters.py supports OpenAlex + S2 manual runs; lacks PubMed/EuropePMC/CT.gov/DOAJ/MAUDE and cron scheduling
+Smart Search generator-critic query builder & MeSH translation,Search & Query,should,yes,partial,boolean_ast.py parses Boolean queries; lacks generator-critic LLM query refiner & MeSH translator
+Elsevier Embase API integration & Embase Sync,Integrations,could,yes,no,Out-of-scope commercial institutional API key/token required
+Bibliomine PDF reference mining (Cermine + PubMed/CrossRef),Discovery,should,yes,partial,snowball.py tracks backward/forward citations via OpenAlex/manual; lacks Cermine PDF reference scraping
+Auto-deduplication + Duplicate Review queue (Download Queue & Fill Fields),Deduplication,must,yes,partial,dedup.py has DOI auto-merge + RapidFuzz>=92 manual queue; lacks Download Queue export before purge
+5 screening modes (Standard/Dual/Two-Pass/Dual Two-Pass/Criteria-Based) with blinded PDF status,Screening Modes,must,yes,partial,SCR-04/SCR-05 + crosscheck.py support V1/V2 & blind 20% cross-check; lacks live 2-pass dual adjudication workspace
+RoboPICO abstract PICO highlighting,AI Screening,should,yes,no,SCR-04 displays raw title+abstract without NER P/I/C/O colorized spans
+Robot Screener per-nest ML 2nd reviewer (>=50 adjudicated decisions),AI Screening,should,yes,partial,active_learning.py trains TF-IDF+LogReg ranking; never replaces 2nd human reviewer by design
+Smart Screener zero-shot criterion Yes/No + Thresholding bulk apply,AI Screening,must,yes,partial,automation.py runs pilot-gated v1_paper with quote check; lacks bulk Thresholding auto-apply (violates human-gated invariant)
+Auto-Adjudicate (Any/Exact/Shared) & live Cohen kappa modal,Inter-Rater QC,must,yes,partial,crosscheck.py computes V1 Cohen kappa via CSV packet (SCR-08); lacks live interactive Auto-Adjudicate modes
+Ontological hierarchical Tag Hierarchy (Standard/Form/Interventions/Data Elements),Data Extraction,must,yes,partial,extraction.py supports 10-col SWT302 or custom schema; lacks hierarchical ontological tree
+Core Smart Tags & Adaptive Smart Tags (High Fidelity tables/figures/diagrams),AI Extraction,must,yes,partial,extraction.py runs AI proposals with verbatim substring check; lacks multimodal figure/diagram parsing
+Quantitative MA Extraction & Smart MA Extraction (<30 studies tables-only),MA Extraction,should,yes,no,No structured dichotomous/continuous arm-level meta-analysis extractor in evidence_values
+9 built-in Critical Appraisal checklists (RoB 2/ROBINS-I/JBI/SIGN/NOS/QUADAS-2) + Stoplight,Critical Appraisal,must,yes,partial,rubric.py implements 4-item Tin cay rubric; lacks RoB 2/ROBINS-I/JBI checklists & stoplight chart
+Smart Critical Appraisal (SCA) full-text LLM checklist answers,AI Appraisal,could,yes,no,No AI checklist appraisal module for RoB 2/JBI/SIGN
+Study Inspector layered/negated Boolean filters & bulk Unpaywall import,Study Inspector,should,yes,partial,documents.py fetches OA PDFs via Unpaywall; SCR-03/04/07 lack unified negated Boolean Study Inspector
+Interactive Qualitative Sunburst & Dendrogram synthesis explorer,Qualitative Synthesis,could,yes,no,SCR-10 displays claims/gaps/evidence graph; lacks Sunburst/Dendrogram visuals
+Live Quantitative Summary (Random/Fixed) & Explore NMA (OR/I2/Forest/SUCRA),Quantitative Synthesis,should,yes,no,"No statistical pooling, forest plots, or NMA engine in synthesis/"
+PRISMA 2009/2020 toggle with 1200 DPI PNG/TIFF/JPEG & QR share,Reporting,must,yes,partial,quality.py & exporting.py output PRISMA JSON accounting; lacks 1200 DPI image/QR export
+Nest Versions manual snapshots & pinning Synthesis during living updates,Living Versioning,should,yes,partial,snapshot.py freezes immutable SHA-256 export snapshots (SCR-13); cannot pin SCR-10 while SCR-03 updates
+Manuscript Editor / Smart Abstract / Smart Insights / Custom Table Export,Reporting,could,yes,partial,rag.py & synthesis.py generate traced claims/gaps; no manuscript editor
+Org-owned Nests & AutoLit/Synthesis split access & white-label cloud hosting,Collaboration,could,yes,skip,Out of scope: slr-engine is offline local-first single-user Windows desktop software
+Org Usage Rights matrix (per search engine & per ISSN via RightFind/CSV),Copyright Compliance,should,yes,no,No per-source/per-ISSN AI/ML license gating matrix in core/ or workflows/
+Public AI Model Cards & RAISE compliance transparency,AI Governance,should,yes,partial,ai_evaluation_reports & EXP-06/07 track internal metrics; not packaged as user-facing model cards
+Canonical SHA-256 protocol & snapshot anti-HARKing locks,Governance,must,no,yes,Unique slr-engine invariant (protocol.py + snapshot.py)
+Human-gated AI separation (AI never auto-applies to official decisions/extraction),AI Governance,must,no,yes,Unique slr-engine invariant (stricter than NK AST Apply / Smart Screener Thresholding)
+Local loopback Ollama inference (zero cloud PDF custody / $0 token cost),Privacy & AI,must,no,yes,Unique slr-engine invariant (core/ollama.py + core/endpoints.py)

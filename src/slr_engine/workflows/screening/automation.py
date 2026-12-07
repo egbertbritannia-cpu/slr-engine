@@ -14,6 +14,7 @@ from slr_engine.core.ollama import model_identity, ollama_version
 
 from slr_engine.core.jobs import enqueue, enqueue_many
 from slr_engine.workflows.protocol import require_frozen
+from slr_engine.workflows.search.usage_policies import is_ai_allowed_for_paper
 
 PROMPT_VERSION = "v1-criteria-1"
 PROMPT = (
@@ -164,8 +165,36 @@ def _freeze_screening_input(db, project_id: str, revision: str, *, exploratory: 
     return input_id
 
 
+def pending_living_v1_papers(db, project_id: str, revision: str, paper_ids: list[str] | None = None) -> list[str]:
+    if require_frozen(db, revision)["project_id"] != project_id:
+        raise ValueError("Protocol không thuộc dự án.")
+    decided = {
+        row[0]
+        for row in db.connection.execute(
+            "SELECT DISTINCT paper_id FROM screening_decisions WHERE project_id=? AND protocol_id=? AND stage='V1'",
+            (project_id, revision),
+        ).fetchall()
+    }
+    if paper_ids is None:
+        rows = db.connection.execute(
+            """SELECT DISTINCT s.paper_id
+               FROM source_records s
+               JOIN source_runs r ON r.id=s.run_id
+               JOIN papers p ON p.id=s.paper_id
+               WHERE r.project_id=? AND r.protocol_id=? AND r.scope='official'
+                 AND p.id NOT IN (SELECT duplicate_id FROM paper_aliases)
+               ORDER BY p.id""",
+            (project_id, revision),
+        ).fetchall()
+        candidates = [row[0] for row in rows]
+    else:
+        candidates = list(dict.fromkeys(paper_ids))
+    return [paper_id for paper_id in candidates if paper_id not in decided]
+
+
 def create_screening_run(db, project_id: str, revision: str, mode: str, model: str, paper_ids: list[str],
-                         input_id: str, sampling_seed: int | None = None) -> str:
+                         input_id: str, sampling_seed: int | None = None,
+                         skip_verified_primaries: bool = False) -> str:
     protocol = require_frozen(db, revision)
     if protocol["project_id"] != project_id or mode not in ("pilot", "full") or not paper_ids:
         raise ValueError("Dữ liệu lượt sàng lọc không hợp lệ.")
@@ -183,16 +212,21 @@ def create_screening_run(db, project_id: str, revision: str, mode: str, model: s
         raise ValueError("Tập V1 cũ chưa lưu metadata; hãy chốt tập mới.")
     if not set(paper_ids).issubset(allowed):
         raise ValueError("Paper không thuộc tập V1 đã chốt.")
-    if mode == "full" and set(paper_ids) != allowed:
+    if mode == "full" and not skip_verified_primaries and set(paper_ids) != allowed:
         raise ValueError("Lượt toàn bộ phải dùng tập V1 đã chốt.")
-    digest = model_identity(model)
-    runtime_version = ollama_version()
-    if not digest:
-        raise ValueError("Không xác định được digest model.")
     unique = list(dict.fromkeys(paper_ids))
     for paper_id in unique:
         if not db.connection.execute("SELECT 1 FROM papers WHERE id=? AND project_id=?", (paper_id, project_id)).fetchone():
             raise ValueError("Bài không thuộc dự án.")
+    if mode == "full" and skip_verified_primaries:
+        pending = set(pending_living_v1_papers(db, project_id, revision, unique))
+        unique = [paper_id for paper_id in unique if paper_id in pending]
+        if not unique:
+            raise ValueError("Tất cả bài trong tập đã có quyết định V1 chính thức.")
+    digest = model_identity(model)
+    runtime_version = ollama_version()
+    if not digest:
+        raise ValueError("Không xác định được digest model.")
     pilot_run_id = None
     if mode == "full":
         approved = db.connection.execute(
@@ -242,28 +276,41 @@ def process_v1_paper(db, payload: dict) -> dict:
     if not paper:
         raise ValueError("Không tìm thấy metadata paper trong tập V1 đã chốt.")
     title, abstract = paper["title"], paper["abstract"]
+    ai_allowed, restricted_issn = is_ai_allowed_for_paper(db, run[0], paper_id)
     raw_output = None
-    if abstract.strip():
-        request = {"model": run[2], "stream": False, "format": _schema(branches, exclusions),
-                   "options": {"temperature": 0},
-                   "prompt": PROMPT + "\n" + json.dumps({"branches": branches, "exclusions": exclusions,
-                       "title": title, "abstract": abstract}, ensure_ascii=False)}
-        response = httpx.post(ollama_base() + "/api/generate", json=request, timeout=300)
-        response.raise_for_status()
-        raw_output = response.json()
-        try:
-            assessment = json.loads(raw_output["response"])
-        except (ValueError, KeyError, TypeError):
-            assessment = {}
+    if not ai_allowed:
+        proposal = {
+            "label": "Unsure",
+            "reason": "Bị hạn chế AI theo chính sách ISSN; cần sàng lọc thủ công.",
+            "quote": "",
+            "needs_review": True,
+            "assessment": {},
+            "invalid_output": False,
+        }
     else:
-        assessment = {}
-    proposal = evaluate_assessment(branches, exclusions, assessment, title, abstract)
+        if abstract.strip():
+            request = {"model": run[2], "stream": False, "think": False, "format": _schema(branches, exclusions),
+                       "options": {"temperature": 0},
+                       "prompt": PROMPT + "\n" + json.dumps({"branches": branches, "exclusions": exclusions,
+                           "title": title, "abstract": abstract}, ensure_ascii=False)}
+            response = httpx.post(ollama_base() + "/api/generate", json=request, timeout=300)
+            response.raise_for_status()
+            raw_output = response.json()
+            try:
+                assessment = json.loads(raw_output["response"])
+            except (ValueError, KeyError, TypeError):
+                assessment = {}
+        else:
+            assessment = {}
+        proposal = evaluate_assessment(branches, exclusions, assessment, title, abstract)
     proposal_id = str(uuid4())
     details = {"assessment": proposal["assessment"], "raw_output": raw_output,
                "model": run[2], "model_digest": run[3], "prompt_version": PROMPT_VERSION,
                "prompt_hash": PROMPT_HASH, "protocol_hash": protocol["hash"],
                "ollama_version": run[6], "options": {"temperature": 0},
                "invalid_output": proposal["invalid_output"],
+               "ai_restricted": not ai_allowed,
+               "restricted_issn": restricted_issn,
                "input_metadata_hash": hashlib.sha256(json.dumps(paper, ensure_ascii=False, sort_keys=True).encode()).hexdigest()}
     with db.connection:
         db.connection.execute(
@@ -277,6 +324,14 @@ def process_v1_paper(db, payload: dict) -> dict:
         completed = db.connection.execute("SELECT COUNT(*) FROM screening_proposals WHERE run_id=?", (run_id,)).fetchone()[0]
         if expected and completed == len(json.loads(expected[0])):
             db.connection.execute("UPDATE screening_runs SET status='completed' WHERE id=? AND status='pending'", (run_id,))
+    if not ai_allowed:
+        return {
+            "proposal_id": existing[0],
+            "label": proposal["label"],
+            "reason": proposal["reason"],
+            "ai_restricted": True,
+            "issn": restricted_issn,
+        }
     return {"proposal_id": existing[0]}
 
 

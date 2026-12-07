@@ -1,0 +1,20 @@
+feature,area,priority,original,clone,notes
+RIS Zotero & manual bibliographic import + search logs,Import,must,yes,partial,slr-engine discovery.py imports RIS/BibTeX/CSV + OpenAlex/S2; lacks Zotero direct sync
+OpenAlex living search auto-updating & coverage eval,Living Search,should,yes,partial,slr-engine discovery.py & snowball.py query OpenAlex; lacks scheduled living alerts & coverage diagnostic
+Automated & manual duplicate group management,Dedup,must,yes,partial,slr-engine dedup.py detects DOI/fuzzy>=94 duplicates; lacks manual cluster split/merge editor
+Hierarchical coding trees & radio-button mutual exclusivity,Screening,must,yes,partial,slr-engine SCR-07 supports structured schemas; lacks arbitrary nested code trees & radio sibling locks
+Work Distribution Wizard & Reference Groups,Collaboration,should,yes,partial,slr-engine crosscheck.py generates deterministic 20% blind packet; lacks full N-reviewer allocation wizard
+Double coding Comparison Reports & reconciliation,Conflicts,must,yes,yes,slr-engine SCR-08 + crosscheck.py + team_import.py support blind double coding & reconciliation
+Priority Screening active learning & Stopping Criteria,AI Screening,should,yes,partial,slr-engine ai/active_learning.py runs TF-IDF+LogReg prioritize_v1; lacks statistical Stopping Criteria
+Check Screening custom Classifiers & Clustering,AI Screening,could,yes,partial,slr-engine active_learning.py trains per-review classifier; lacks hierarchical text-mining auto-clustering
+Automated LLM coding + Evaluate LLM benchmark,AI Screening,should,yes,yes,slr-engine ai/screening_v1+v2 + pre-locked ai_evaluation_sets benchmark offline Ollama models
+Line-by-line PDF highlighting & coding,Full Text,must,yes,no,EPPI-Reviewer highlights PDF text spans directly to codes; slr-engine SCR-05 uses plain extracted text
+Outcome codes & numerical effect-size extraction,Extraction,must,yes,partial,slr-engine SCR-07 supports custom numeric columns; lacks typed Outcome effect-size builder
+Risk of Bias & QA coding templates,Quality,must,yes,partial,slr-engine rubric.py provides 4-item SWT302 Tin cay rubric; lacks multi-framework RoB templates
+Built-in R statistical meta-analysis,Synthesis,should,yes,no,EPPI-Reviewer runs R meta-analysis inside the app; slr-engine SCR-13 does qualitative/PRISMA synthesis only
+Frequency CrossTab & Configurable Excel reports,Export,must,yes,partial,slr-engine exporting.py exports CSV/JSON/RIS/BibTeX/MD; lacks interactive CrossTab pivot report builder
+EPPI-Mapper Evidence Gap Maps & EPPI Visualiser,Visualization,could,yes,no,EPPI-Reviewer generates interactive Evidence Gap Maps & public portal; not in slr-engine
+Local-first offline SQLite & local Ollama LLM,Platform,must,no,yes,slr-engine runs locally on SSD with zero Azure IO throttling or V6.18.1.0 API rate limits
+Zero per-review collaboration fee & permanent write access,Platform,must,no,yes,EPPI-Reviewer charges £35/mo per shareable review and turns read-only on expiry; slr-engine is free
+Cryptographic SHA-256 protocol & snapshot locks,Governance,must,no,yes,slr-engine protocol.py & snapshot.py enforce tamper-evident locks
+Hosted multi-tenant EU Azure billing & invoicing,Admin,could,yes,skip,Out of scope for local-first single-operator Windows workbench

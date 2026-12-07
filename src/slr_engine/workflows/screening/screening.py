@@ -1,6 +1,7 @@
 """Manual and model-assisted screening decisions."""
 
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import httpx
@@ -17,7 +18,13 @@ def propose_v1(title: str, abstract: str, criteria: dict, model: str, base_url: 
         if base_url != "http://127.0.0.1:11434":
             raise ValueError("Chế độ offline không nhận URL Ollama riêng.")
         base_url = ollama_base()
-    if not base_url.startswith(("http://127.0.0.1:", "http://localhost:")):
+    parsed = urlsplit(base_url)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Cổng Ollama không hợp lệ.") from exc
+    if (parsed.scheme != "http" or parsed.hostname not in ("127.0.0.1", "localhost") or not port
+            or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path not in ("", "/")):
         raise ValueError("Ollama phải chạy trên máy cục bộ.")
     prompt = (
         "Đánh giá từng tiêu chí dựa trên title và abstract. Trả JSON với label INCLUDE, EXCLUDE hoặc Unsure, "
@@ -26,7 +33,7 @@ def propose_v1(title: str, abstract: str, criteria: dict, model: str, base_url: 
         f"Criteria: {criteria}\nTitle: {title}\nAbstract: {abstract}"
     )
     response = httpx.post(base_url.rstrip("/") + "/api/generate", json={
-        "model": model, "prompt": prompt, "stream": False,
+        "model": model, "prompt": prompt, "stream": False, "think": False,
         "format": {"type": "object", "properties": {
             "label": {"type": "string", "enum": ["INCLUDE", "EXCLUDE", "Unsure"]},
             "reason": {"type": "string"}, "quote": {"type": "string"},
@@ -34,7 +41,6 @@ def propose_v1(title: str, abstract: str, criteria: dict, model: str, base_url: 
         "options": {"temperature": 0},
     }, timeout=300)
     response.raise_for_status()
-    import json
     result = json.loads(response.json()["response"])
     if result.get("label") not in ("INCLUDE", "EXCLUDE", "Unsure") or not result.get("quote") or result["quote"] not in abstract:
         return {"label": "Unsure", "reason": "Đầu ra hoặc trích dẫn cần kiểm tra.", "quote": "", "needs_review": True}

@@ -2,7 +2,10 @@
 
 import hashlib
 import json
+import re
+import unicodedata
 from datetime import datetime, timezone
+from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
 
 from slr_engine.core.jobs import enqueue_many
@@ -12,6 +15,112 @@ from slr_engine.workflows.reporting.quality import latest_by
 from slr_engine.ai.reranking import PROMPT_HASH, rerank
 from slr_engine.ai.retrieval import hybrid_search_details
 from slr_engine.workflows.reporting.snapshot import get_snapshot
+
+_DOI_RE = re.compile(r"(10\.\d{4,9}/[^\s?#\"'<>]+)")
+_URL_SUFFIX_RE = re.compile(r"/(?:abstract|full|epdf|pdf|references|citedby)$", re.I)
+
+
+def normalize_publisher_doi(value: str | None) -> str | None:
+    """Extract canonical lowercase ``10.xxxx/...`` DOI from raw DOIs or publisher URLs."""
+    if not value or not isinstance(value, str):
+        return None
+    raw = value.strip()
+    if not raw:
+        return None
+    is_url = "://" in raw
+    candidates: list[str] = []
+    if is_url:
+        parsed = urlsplit(raw)
+        query_params = parse_qs(parsed.query)
+        for key in ("doi", "DOI"):
+            for item in query_params.get(key, []):
+                if item:
+                    candidates.append(unquote(item))
+        if parsed.path:
+            candidates.append(unquote(parsed.path))
+    else:
+        stripped = re.sub(r"^(?:doi:\s*)", "", raw, flags=re.I)
+        candidates.append(unquote(stripped))
+
+    for target in candidates:
+        match = _DOI_RE.search(target)
+        if not match:
+            continue
+        doi = match.group(1)
+        if is_url:
+            doi = _URL_SUFFIX_RE.sub("", doi)
+            if doi.lower().endswith(".pdf"):
+                doi = doi[:-4]
+        doi = doi.rstrip(".,;:)]}>\"'")
+        if re.fullmatch(r"10\.\d{4,9}/\S+", doi):
+            return doi.lower()
+    return None
+
+
+def _normalize_pmid(value: str | int | None) -> str | None:
+    if value is None or isinstance(value, bool):
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    if text.isdigit():
+        return text
+    match = re.search(r"(?:pubmed\.ncbi\.nlm\.nih\.gov/|pmid\s*[:#]?\s*)(\d{4,12})", text, flags=re.I)
+    return match.group(1) if match else None
+
+
+def _normalize_title(value: str | None) -> str:
+    if not value:
+        return ""
+    return " ".join(re.sub(r"[^\w\s]", " ", unicodedata.normalize("NFKC", str(value)).casefold()).split())
+
+
+def _extract_record_identifiers(record: dict) -> tuple[str | None, str | None, str]:
+    meta = record.get("metadata")
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except ValueError:
+            meta = {}
+    if not isinstance(meta, dict):
+        meta = {}
+    pmid = _normalize_pmid(record.get("pmid") or meta.get("pmid"))
+    doi = (
+        normalize_publisher_doi(record.get("doi"))
+        or normalize_publisher_doi(record.get("url"))
+        or normalize_publisher_doi(meta.get("doi"))
+        or normalize_publisher_doi(meta.get("url"))
+    )
+    title_norm = _normalize_title(record.get("title") or meta.get("title"))
+    return pmid, doi, title_norm
+
+
+def match_paper_record(candidate: dict, targets: list[dict]) -> tuple[dict | None, str | None]:
+    """Match a candidate record against targets in strict ``pmid -> doi -> normalized_title`` order."""
+    cand_pmid, cand_doi, cand_title = _extract_record_identifiers(candidate)
+    indexed = [(target, *_extract_record_identifiers(target)) for target in targets]
+    if cand_pmid:
+        for target, target_pmid, _, _ in indexed:
+            if target_pmid and target_pmid == cand_pmid:
+                return target, "pmid"
+    if cand_doi:
+        for target, _, target_doi, _ in indexed:
+            if target_doi and target_doi == cand_doi:
+                return target, "doi"
+    if cand_title:
+        for target, _, _, target_title in indexed:
+            if target_title and target_title == cand_title:
+                return target, "normalized_title"
+    return None, None
+
+
+def tiered_match_records(candidates: list[dict], targets: list[dict]) -> list[dict]:
+    """Return tiered match summaries for each candidate against targets."""
+    results = []
+    for candidate in candidates:
+        matched, tier = match_paper_record(candidate, targets)
+        results.append({"candidate": candidate, "match": matched, "tier": tier})
+    return results
 
 
 def queue_retrieval_evaluation(db, snapshot_id: str, eval_set_id: str, model: str) -> int:

@@ -8,9 +8,17 @@ import zipfile
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from slr_engine.workflows.reporting.prisma_svg import records_to_bibtex, records_to_ris, render_prisma_svg
 from slr_engine.workflows.reporting.quality import compute_prisma, current_evidence, effective_decisions, evidence_map, gap_report, latest_by, readiness
 from slr_engine.workflows.reporting.snapshot import get_snapshot
 from slr_engine.workflows.review.review_notes import CATEGORIES
+from slr_engine.workflows.synthesis.meta_analysis import (
+    extract_verified_meta_inputs,
+    render_forest_svg,
+    render_funnel_svg,
+    run_meta_analysis,
+)
+from slr_engine.workflows.synthesis.rubric import render_stoplight_svg, rob_stoplight_summary_from_content
 
 
 def _csv(columns: list[str], rows: list[dict]) -> bytes:
@@ -254,6 +262,10 @@ def export_snapshot(db, snapshot_id: str, kind: str) -> bytes:
                             f"Trùng giữa các thành viên đã nhập: {team['duplicates_between_imported_members']}", "",
                             "Phễu tổng hợp và các điều kiện còn mở được lưu trong prisma.json và quality.json.",
                             "", limitations_text])
+    final_included_rows = (
+        v2_rows if protocol.get("profile") == "SWT302 W7"
+        else [row for row in v2_rows if row["v2_decision"] == "INCLUDE"]
+    )
     members = {
         "protocol.json": _json(content["protocol"]),
         "search-log.json": _json({"searches": content["search_batches"], "runs": content["source_runs"],
@@ -269,8 +281,9 @@ def export_snapshot(db, snapshot_id: str, kind: str) -> bytes:
                                            "errors": content.get("source_errors", [])}),
         "02_after_screening_v1.csv": _csv(columns + ["v1_decision", "v1_reason"], v1_rows),
         "03_final_included.csv": _csv(columns + ["v1_decision", "v1_reason", "v2_decision", "v2_reason", "near_rq"],
-                                      v2_rows if protocol.get("profile") == "SWT302 W7" else
-                                      [row for row in v2_rows if row["v2_decision"] == "INCLUDE"]),
+                                      final_included_rows),
+        "03_final_included.ris": records_to_ris(final_included_rows),
+        "03_final_included.bib": records_to_bibtex(final_included_rows),
         "audit/03_fulltext_screened.csv": _csv(columns + ["v1_decision", "v1_reason", "v2_decision", "v2_reason", "near_rq"], v2_rows),
         "audit/screening-decisions.json": _json({"history": content["decisions"],
                                                   "current": list(decisions.values())}),
@@ -309,12 +322,32 @@ def export_snapshot(db, snapshot_id: str, kind: str) -> bytes:
         "ie_criteria.md": review_text.encode("utf-8"),
         "search-log.md": log_text.encode("utf-8"),
         "prisma-flow.md": prisma_text.encode("utf-8"),
+        "prisma-flow.svg": render_prisma_svg(state["prisma"]).encode("utf-8"),
         "prisma-team.md": team_text.encode("utf-8"),
         "evidence-table.md": evidence_text.encode("utf-8"),
         "crosscheck.md": cross_text.encode("utf-8"),
         "rq-evidence-map.md": map_text.encode("utf-8"),
         "rq-validation.md": claim_text.encode("utf-8"),
     }
+    if content.get("rubrics"):
+        rob_rows = rob_stoplight_summary_from_content(content)
+        active_framework = rob_rows[-1]["framework"] if rob_rows else "SWT302_4ITEM"
+        members["rob-stoplight.svg"] = render_stoplight_svg(rob_rows, active_framework).encode("utf-8")
+    meta_studies = extract_verified_meta_inputs(content)
+    if len(meta_studies) >= 2:
+        meta_cfg = protocol.get("meta_analysis") or {}
+        measures = {item.get("measure") for item in meta_studies if item.get("measure")}
+        default_measure = next(iter(measures)) if len(measures) == 1 else "MD"
+        meta_measure = str(meta_cfg.get("measure") or default_measure).upper()
+        if meta_measure not in ("OR", "RR", "MD", "SMD"):
+            meta_measure = default_measure
+        meta_model = str(meta_cfg.get("model") or "random").lower()
+        if meta_model not in ("fixed", "random"):
+            meta_model = "random"
+        meta_result = run_meta_analysis(meta_studies, measure=meta_measure, model=meta_model)
+        members["meta-analysis.json"] = _json(meta_result)
+        members["forest-plot.svg"] = render_forest_svg(meta_result).encode("utf-8")
+        members["funnel-plot.svg"] = render_funnel_svg(meta_result).encode("utf-8")
     member_manifest = []
 
     def member_files(prefix: str, records: list[dict], member_decisions: dict, *, local: bool) -> None:

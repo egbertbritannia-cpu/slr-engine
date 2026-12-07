@@ -201,7 +201,7 @@ def process_synthesis_batch(db, payload: dict) -> dict:
                       "papers": batches[index]}, ensure_ascii=False)
     )
     response = httpx.post(ollama_base() + "/api/generate", json={
-        "model": run[1], "stream": False, "format": schema, "prompt": prompt, "options": {"temperature": 0}
+        "model": run[1], "stream": False, "think": False, "format": schema, "prompt": prompt, "options": {"temperature": 0}
     }, timeout=300)
     response.raise_for_status()
     raw = response.json()
@@ -314,7 +314,7 @@ def process_synthesis_merge(db, payload: dict) -> dict:
     schema = {"type": "object", "properties": {"suggestions": {"type": "array", "items": entry}}, "required": ["suggestions"]}
     content = get_snapshot(db, run[0])["content"]
     response = httpx.post(ollama_base() + "/api/generate", json={
-        "model": run[1], "stream": False, "format": schema, "options": {"temperature": 0},
+        "model": run[1], "stream": False, "think": False, "format": schema, "options": {"temperature": 0},
         "prompt": MERGE_PROMPT + "\n" + json.dumps({"rq": content["protocol"]["content"].get("rq"),
                                                        "candidates": candidates}, ensure_ascii=False),
     }, timeout=300)
@@ -362,7 +362,7 @@ def suggest_counter_queries(rq: str, initial_gap: str, model: str) -> list[str]:
         + json.dumps({"rq": rq, "initial_gap": initial_gap}, ensure_ascii=False)
     )
     response = httpx.post(ollama_base() + "/api/generate", json={
-        "model": model, "stream": False, "format": schema, "prompt": prompt,
+        "model": model, "stream": False, "think": False, "format": schema, "prompt": prompt,
         "options": {"temperature": 0},
     }, timeout=300)
     response.raise_for_status()

@@ -1,0 +1,15 @@
+# Sources
+
+| ID | Title | URL | Type | Read on | Gives |
+|---|---|---|---|---|---|
+| SRC-001 | Parsifal Homepage & Public Nav (v2.2.1) | https://parsif.al/ | docs | 2026-12-06 | Core value prop, tertiary studies pitch, public nav (`/about/`, `/blog/`, `/help/`, `/login/`, `/signup/`), footer `© 2021 Simple Complex v2.2.1` |
+| SRC-002 | Parsifal About Page | https://parsif.al/about/ | docs | 2026-12-06 | Kitchenham & Charters (2007) Software Engineering SLR alignment, Planning/Conducting/Reporting phase overview |
+| SRC-003 | Parsifal Help Center Index | https://parsif.al/help/ | docs | 2026-12-06 | Complete list of 7 official help articles and `support@parsif.al` contact |
+| SRC-004 | Parsifal Help: PICOC, Keywords & Search String | https://parsif.al/help/about-the-picoc/ | docs | 2026-12-06 | Exact PICOC definitions (Wohlin et al. 2012); paired with `/help/about-the-keywords-and-synonyms/` and `/help/about-the-search-string/` |
+| SRC-005 | Parsifal Help: Quality Assessment Checklist | https://parsif.al/help/how-to-create-a-quality-assessment-checklist/ | docs | 2026-12-06 | 3-part QA model (questions, weighted answers e.g. 1.0/0.5/0.0, cutoff score disconsidering low-scoring studies) |
+| SRC-006 | Parsifal Help: Data Extraction Form | https://parsif.al/help/how-to-create-a-data-extraction-form/ | docs | 2026-12-06 | Prerequisite gate (sources, studies, selection, QA checklist) and 7 typed field validators (`Boolean`, `String`, `Float`, `Integer`, `Date mm/dd/yyyy`, `Select One`, `Select Many`) |
+| SRC-007 | Parsifal Official Blog Changelog (2014–2021) | https://parsif.al/blog/ | changelog | 2026-12-06 | 20 release posts: HTTPS switch, Scopus/ScienceDirect preview, Article fields, `.docx` & Excel exports, raw BibTeX paste, selection criteria logging, ownership transfer, Django upgrade, `Manage Access` invites |
+| SRC-008 | Parsifal Help: Keywords & Search String Rules | https://parsif.al/help/about-the-search-string/ | docs | 2026-12-06 | Boolean `OR` synonyms / `AND` PICOC facet syntax and Context-to-Population mapping |
+| SRC-009 | vitorfs/parsifal GitHub Issues (`#120`–`#165`, 2023–2026) | https://github.com/vitorfs/parsifal/issues | issues | 2026-12-06 | Verbatim hosted `parsif.al` user bug reports: Nov 2026 login `HTTP 500` (`#163`–`#165`), duplicate `DataExtraction` export crash (`#162`), missing text-retrieval stage (`#159`), QA delete wiping extraction (`#133`), Scopus (`#149`) |
+| SRC-010 | vitorfs/parsifal GitHub Issues (`#46`–`#109`, 2018–2022) | https://github.com/vitorfs/parsifal/issues/95 | issues | 2026-12-06 | Multi-reviewer blind screening gap (`#95`), ScienceDirect search failure (`#54`), BibTeX/filtered export requests (`#97`, `#98`), `Select Many` newline bug (`#96`, `#123`), mark unclassified (`#104`) |
+| SRC-011 | Harrison et al. (2020) - Screening Tools Evaluation (BMC Med Res Methodol) | https://link.springer.com/article/10.1186/s12874-020-0897-3 | paper | 2026-12-06 | Peer-reviewed screening evaluation: Parsifal implemented only 2 screening features (1 well) and scored <75% overall |
